@@ -1,0 +1,37 @@
+{
+  "name": "perfil-de-bruno-carreira",
+  "version": "1.0.0",
+  "description": "Portfólio profissional responsivo de Bruno Sebastião Carreira, desenvolvido em React",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BrunoCarreira03/Perfil-de-Bruno-Carreira.git"
+  },
+  "keywords": [
+    "portfolio",
+    "react",
+    "vite",
+    "responsive",
+    "bruno-carreira"
+  ],
+  "author": "Bruno Sebastião Carreira",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/BrunoCarreira03/Perfil-de-Bruno-Carreira/issues"
+  },
+  "homepage": "https://github.com/BrunoCarreira03/Perfil-de-Bruno-Carreira#readme",
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.5.0",
+    "vite": "^6.3.5"
+  }
+}
