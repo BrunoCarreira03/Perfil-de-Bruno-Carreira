@@ -1,0 +1,2 @@
+podes criar um backoffice onde faço a gestao de upload de projetos com umpload de imagens, ficheiros de instalação, ficheiros de instalação, descrição, alterar contactos, um CRID de notas,
+usa componentes shadcn em todo o projetos, faz uma revisão completa
