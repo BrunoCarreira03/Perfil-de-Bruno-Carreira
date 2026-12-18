@@ -8,6 +8,16 @@ Portfólio profissional responsivo de Bruno Sebastião Carreira, Técnico de Ele
 
 ## Funcionalidades
 
+### Backoffice e conteúdo
+
+- **Backoffice** disponível em `/backoffice`, com autenticação Firebase por email e palavra-passe
+- **Projetos** com criação, edição, publicação, várias imagens e ficheiros de instalação
+- **Contactos** editáveis e sincronizados com a página pública
+- **Notas privadas** com operações de criação, edição e eliminação
+- **Firestore e Firebase Storage** para persistência e upload dos conteúdos
+- **Regras de segurança incluídas**: leitura pública apenas dos dados do portfólio; escrita limitada ao email de administração verificado
+- Os cinco projetos já existentes no portfólio são importados para o Firestore no primeiro acesso autenticado
+
 ### 🎨 Design e Interface
 
 - **Design moderno e responsivo** com gradientes e animações suaves
@@ -94,11 +104,14 @@ Perfil-de-Bruno-Carreira/
 - **HTML5** - Estrutura semântica
 - **CSS3** - Estilos modernos com Flexbox e Grid
 - **JavaScript ES6+** - Funcionalidades interativas
+- **React 19 e Vite 6** - Interface e build
+- **shadcn/ui** - Componentes locais reutilizáveis sobre Radix UI e Tailwind CSS
 - **Google Fonts** - Tipografia Roboto
 
 ### Backend
 
 - **PHP** - Processamento do formulário de contacto
+- **Firebase Authentication, Firestore e Storage** - Acesso do administrador, dados e ficheiros do portfólio
 
 ### Funcionalidades Modernas
 
@@ -118,10 +131,18 @@ Perfil-de-Bruno-Carreira/
 
 ### Configuração Local
 
-1. Clone ou descarregue o projeto
-2. Coloque os ficheiros num servidor web
-3. Configure o PHP para envio de emails (se necessário)
-4. Aceda ao `index.html` no navegador
+1. Instale as dependências com `npm install`
+2. Crie um projeto Firebase e ative Email/Password em Authentication
+3. Crie o utilizador administrador no Firebase e verifique o email; a aplicação não disponibiliza registo público
+4. Ative Firestore Database e Firebase Storage
+5. Preencha o ficheiro `.env` com as configurações da aplicação Firebase e `VITE_FIREBASE_ADMIN_EMAIL`
+6. Confirme que o email administrador em `firestore.rules` e `storage.rules` corresponde a `VITE_FIREBASE_ADMIN_EMAIL`
+7. Publique as regras com `firebase deploy --only firestore:rules,storage --project ID_DO_PROJETO`
+8. Inicie o site com `npm run dev` e abra `http://localhost:3000/backoffice`
+
+As configurações `VITE_FIREBASE_*` são incluídas no bundle do navegador; não coloque chaves de conta de serviço no frontend. A proteção dos dados é aplicada pelas regras do Firestore e Storage. Os projetos e os ficheiros de instalação são públicos para permitir a sua apresentação e download; as notas são privadas. O Storage permite imagens inferiores a 10 MB e ficheiros inferiores a 500 MB, sujeito aos limites e custos do plano Firebase.
+
+O painel exige que o utilizador tenha o email configurado em `VITE_FIREBASE_ADMIN_EMAIL` e que esse endereço esteja verificado. O mesmo endereço deve constar nas duas regras Firebase. As regras continuam a permitir escrita apenas para esse endereço verificado, mesmo que alguém tente criar outra conta fora da aplicação. Publique as regras antes de disponibilizar o site.
 
 ### Configuração do Formulário
 

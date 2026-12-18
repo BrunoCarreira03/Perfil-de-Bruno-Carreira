@@ -1,82 +1,59 @@
-import React, { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Menu, X } from 'lucide-react'
+import { Button } from './shadcn/button'
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen)
-  }
-
-  const closeMenu = () => {
-    setIsMenuOpen(false)
-  }
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      setIsMenuOpen(false)
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsMenuOpen(false)
     }
-  }
 
-  React.useEffect(() => {
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [])
 
+  const closeMenu = () => setIsMenuOpen(false)
+
   return (
-    <header role="banner">
-      <div className="header-container">
-        <h1>Bruno Sebastião Carreira</h1>
-        <button 
-          className={`mobile-menu-toggle ${isMenuOpen ? 'active' : ''}`}
-          aria-label="Abrir menu de navegação" 
+    <header className="site-header">
+      <div className="site-container header-container">
+        <a className="site-brand" href="#about" onClick={closeMenu}>
+          <span className="site-brand-mark" aria-hidden="true">BC</span>
+          <span className="site-brand-name">Bruno Sebastião Carreira</span>
+        </a>
+        <Button
+          className="mobile-menu-toggle"
+          aria-label={isMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
           aria-expanded={isMenuOpen}
-          onClick={toggleMenu}
+          aria-controls="site-navigation"
+          onClick={() => setIsMenuOpen((open) => !open)}
+          type="button"
+          size="icon"
+          variant="outline"
         >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-        <nav role="navigation" aria-label="Navegação principal">
-          <ul className={`nav-menu ${isMenuOpen ? '' : 'hidden'}`}>
-            <li>
-              <a 
-                href="#about" 
-                aria-label="Ir para secção Sobre"
-                onClick={closeMenu}
-              >
-                Sobre
-              </a>
-            </li>
-            <li>
-              <a 
-                href="#portfolio" 
-                aria-label="Ir para secção Portfólio"
-                onClick={closeMenu}
-              >
-                Portfólio
-              </a>
-            </li>
-            <li>
-              <a 
-                href="#contact" 
-                aria-label="Ir para secção Contacto"
-                onClick={closeMenu}
-              >
-                Contacto
-              </a>
-            </li>
-            <li>
-              <a 
-                href="#notas" 
-                aria-label="Ir para secção Bloco de Notas"
-                onClick={closeMenu}
-              >
-                Bloco de Notas
-              </a>
-            </li>
-          </ul>
+          {isMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+        </Button>
+        <nav
+          aria-label="Navegação principal"
+          className={`site-nav${isMenuOpen ? ' is-open' : ''}`}
+          id="site-navigation"
+        >
+          <Button asChild className="site-nav-link" onClick={closeMenu} size="sm" variant="ghost">
+            <a href="#about">Sobre</a>
+          </Button>
+          <Button asChild className="site-nav-link" onClick={closeMenu} size="sm" variant="ghost">
+            <a href="#portfolio">Portfólio</a>
+          </Button>
+          <Button asChild className="site-nav-link" onClick={closeMenu} size="sm" variant="ghost">
+            <a href="#contact">Contacto</a>
+          </Button>
+          <Button asChild className="site-nav-link" onClick={closeMenu} size="sm" variant="ghost">
+            <a href="#notas">Notas</a>
+          </Button>
         </nav>
       </div>
     </header>

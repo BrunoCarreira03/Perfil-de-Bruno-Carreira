@@ -1,76 +1,131 @@
-import React from 'react'
+import { useEffect, useState } from "react"
+import { Download, ExternalLink } from "lucide-react"
+import { defaultProjects } from "../data/defaultProjects"
+import { firebaseConfigured } from "../lib/firebase"
+import { Alert, AlertDescription } from "./shadcn/alert"
+import { Badge } from "./shadcn/badge"
+import { Button } from "./shadcn/button"
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./shadcn/card"
 
 const Portfolio = () => {
-  const projects = [
-    {
-      id: 1,
-      title: "Criação de site para café",
-      description: "Criação de um site responsivo para um café local, incluindo a exibição do menu, galeria de fotos e formulário de contacto.",
-      image: "/img/cafe_site.jpeg",
-      alt: "Captura de ecrã do website criado para café"
-    },
-    {
-      id: 2,
-      title: "Criação de site para empresa de stands",
-      description: "Criação de um site institucional para uma empresa de stands, incluindo a exibição dos produtos e serviços, galeria de fotos e formulário de contacto.",
-      image: "/img/stand_site.jpg",
-      alt: "Captura de ecrã do website criado para empresa de stands"
-    },
-    {
-      id: 3,
-      title: "Aplicação de Alarme",
-      description: "Aplicação de alarme com funcionalidades avançadas desenvolvida para dispositivos móveis.",
-      image: "/img/alarme.jpg",
-      alt: "Captura de ecrã da aplicação de alarme",
-      downloadUrl: "/projetos/app-debug.apk",
-      downloadLabel: "Descarregar aplicação de alarme"
-    },
-    {
-      id: 4,
-      title: "Aplicação de Receitas",
-      description: "Aplicação de receitas com funcionalidades completas desenvolvida para computador.",
-      image: "/img/receitas.jpg",
-      alt: "Captura de ecrã da aplicação de receitas",
-      downloadUrl: "/projetos/Aplicativo de Receitas.zip",
-      downloadLabel: "Descarregar aplicação de receitas"
-    },
-    {
-      id: 5,
-      title: "APP de Tarefas Mobile em Flutter",
-      description: "Aplicação móvel de gestão de tarefas desenvolvida em Flutter com interface moderna e intuitiva.",
-      downloadUrl: "/projetos/app-release.apk",
-      downloadLabel: "Descarregar aplicação de tarefas"
+  const [projects, setProjects] = useState(defaultProjects)
+  const [loadError, setLoadError] = useState("")
+
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined
+
+    let active = true
+    let unsubscribe
+
+    import("../lib/publicService.js")
+      .then(({ watchProjects }) => {
+        if (!active) return
+        unsubscribe = watchProjects(
+          setProjects,
+          () => setLoadError("Não foi possível atualizar o portfólio online."),
+        )
+      })
+      .catch(() => setLoadError("Não foi possível ligar ao portfólio online."))
+
+    return () => {
+      active = false
+      unsubscribe?.()
     }
-  ]
+  }, [])
+
+  const publishedProjects = projects.filter((project) => project.published !== false)
 
   return (
-    <section id="portfolio" aria-labelledby="portfolio-heading">
-      <h2 id="portfolio-heading">Portfólio</h2>
-      <div className="portfolio-grid">
-        {projects.map((project) => (
-          <article key={project.id} className="project-card">
-            <h3>{project.title}</h3>
-            <p>{project.description}</p>
-            {project.image && (
-              <img 
-                src={project.image} 
-                alt={project.alt} 
-                className="project-image" 
-                loading="lazy"
-              />
-            )}
-            {project.downloadUrl && (
-              <a 
-                href={project.downloadUrl} 
-                download 
-                className="download-btn" 
-                aria-label={project.downloadLabel}
-              >
-                Download da Aplicação
-              </a>
-            )}
-          </article>
-        ))}
+    <section
+      className="site-section portfolio-section"
+      id="portfolio"
+      aria-labelledby="portfolio-heading"
+    >
+      <div className="site-container">
+        <div className="section-heading">
+          <div>
+            <p className="section-kicker">Experiência prática</p>
+            <h2 id="portfolio-heading">Projetos</h2>
+            <p>Uma seleção de trabalhos e aplicações desenvolvidos em diferentes áreas.</p>
+          </div>
+          <Badge variant="outline">
+            {publishedProjects.length} {publishedProjects.length === 1 ? "projeto" : "projetos"}
+          </Badge>
+        </div>
+
+        {loadError && (
+          <Alert className="portfolio-feedback" variant="destructive">
+            <AlertDescription>{loadError}</AlertDescription>
+          </Alert>
+        )}
+        {publishedProjects.length === 0 ? (
+          <p className="portfolio-empty">De momento, não existem projetos publicados.</p>
+        ) : (
+          <div className="portfolio-grid">
+            {publishedProjects.map((project) => {
+              const images = Array.isArray(project.images) ? project.images : []
+              const installFiles = Array.isArray(project.installFiles) ? project.installFiles : []
+
+              return (
+                <Card key={project.id || project.title} className="project-card">
+                  <CardHeader className="project-card-header">
+                    <Badge className="project-type-badge" variant="secondary">Projeto</Badge>
+                    <CardTitle>{project.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="project-card-content">
+                    <p className="project-card-description">{project.description}</p>
+                    {images.length > 0 && (
+                      <div className="project-image-gallery">
+                        {images.map((image, index) => (
+                          <img
+                            key={image.path || image.url || `${project.id}-image-${index}`}
+                            src={image.url}
+                            alt={image.alt || `${project.title} — imagem ${index + 1}`}
+                            className="project-image"
+                            loading="lazy"
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                  {(project.websiteUrl || installFiles.length > 0) && (
+                    <CardFooter className="project-card-footer">
+                      {project.websiteUrl && (
+                        <Button asChild size="sm" variant="outline">
+                          <a href={project.websiteUrl} rel="noreferrer" target="_blank">
+                            Visitar projeto <ExternalLink size={15} aria-hidden="true" />
+                          </a>
+                        </Button>
+                      )}
+                      {installFiles.map((file, index) => (
+                        <Button
+                          asChild
+                          key={file.path || file.url || `${project.id}-file-${index}`}
+                          size="sm"
+                        >
+                          <a
+                            aria-label={`Descarregar ${file.name || project.title}`}
+                            download={file.name || true}
+                            href={file.url}
+                          >
+                            <Download size={15} aria-hidden="true" />
+                            Descarregar {file.name || "ficheiro"}
+                          </a>
+                        </Button>
+                      ))}
+                    </CardFooter>
+                  )}
+                </Card>
+              )
+            })}
+          </div>
+        )}
       </div>
     </section>
   )
