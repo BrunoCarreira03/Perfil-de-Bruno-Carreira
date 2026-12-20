@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Create src/lib directory",
+      "type": "shell",
+      "command": "cmd",
+      "args": ["/c", "mkdir", "src\\lib"],
+      "group": "build",
+      "isBackground": false
+        },
+        {
+          "label": "Create src/pages directory",
+          "type": "shell",
+          "command": "cmd",
+          "args": ["/c", "mkdir", "src\\pages"],
+          "group": "build",
+          "isBackground": false,
+          "id": "create-pages-dir"
+    }
+  ]
+}

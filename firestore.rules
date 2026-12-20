@@ -1,0 +1,34 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'brunocarreira2003@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /settings/contact {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/legacy-projects-imported {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /notes/{noteId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
