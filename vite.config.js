@@ -16,7 +16,10 @@ export default defineConfig({
   },
   preview: {
     port: 5173,
-    host: true
+    host: true,
+    // Domínio público (No-IP) servido pelo Raspberry Pi; sem isto o Vite
+    // responde 403 «Blocked request» a quem visita pelo nome.
+    allowedHosts: ['brunocarreira.ddns.net']
   },
   build: {
     outDir: 'dist',
