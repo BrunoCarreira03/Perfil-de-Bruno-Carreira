@@ -36,7 +36,9 @@ mkdir -p ~/dados/perfil/uploads ~/projetos/Perfil-de-Bruno-Carreira/server
 openssl rand -hex 32   # gerar o UPLOAD_TOKEN e guardar em local seguro
 ```
 
-Serviço systemd (`/etc/systemd/system/perfil-uploads.service`):
+Serviço systemd de utilizador (`~/.config/systemd/user/perfil-uploads.service`,
+sem precisar de sudo; requer `loginctl enable-linger user` para arrancar no
+boot — já estava ativo no Pi e foi assim que ficou instalado a 21/12/2026):
 
 ```ini
 [Unit]
@@ -45,7 +47,6 @@ After=network.target
 
 [Service]
 Type=simple
-User=user
 WorkingDirectory=/home/user/projetos/Perfil-de-Bruno-Carreira
 Environment=PORT=8080
 Environment=HOST=0.0.0.0
@@ -56,7 +57,7 @@ Restart=on-failure
 RestartSec=5
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
 ```
 
 `~/dados/perfil/upload-api.env` (permissões 600, fora do Git):
@@ -69,8 +70,8 @@ PUBLIC_BASE_URL=http://100.101.55.54:8080
 
 ```bash
 chmod 600 ~/dados/perfil/upload-api.env
-sudo systemctl daemon-reload
-sudo systemctl enable --now perfil-uploads
+systemctl --user daemon-reload
+systemctl --user enable --now perfil-uploads
 curl http://127.0.0.1:8080/health
 ```
 
