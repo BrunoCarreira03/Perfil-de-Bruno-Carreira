@@ -1652,3 +1652,72 @@ html.dark .admin-login-page {
   --ring: 215 55% 35%;
   color-scheme: light;
 }
+
+/* ============================================================
+   Hero compacto no telemóvel — 21/12/2026
+   Antes: avatar grande + chips empilhados + 3 botões em
+   largura total empurravam as ações para fora do primeiro
+   ecrã. Agora o avatar encolhe, os espaçamentos apertam e
+   os botões secundários ficam lado a lado (alvos >= 46px).
+   ============================================================ */
+
+@media (max-width: 680px) {
+  .about-section {
+    padding-top: 16px;
+  }
+
+  .hero-content {
+    gap: 18px;
+    padding: 24px 20px !important;
+  }
+
+  .hero-image-shell {
+    width: 104px;
+    height: 104px;
+    padding: 4px;
+  }
+
+  .hero-eyebrow {
+    margin-top: 12px;
+  }
+
+  .hero-copy h1 {
+    font-size: 32px;
+  }
+
+  .hero-role {
+    font-size: 16px;
+  }
+
+  .hero-description {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .hero-highlights {
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .hero-highlights li {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .hero-actions a {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 12px;
+  }
+
+  .hero-actions a.hero-btn-primary {
+    grid-column: 1 / -1;
+  }
+}
