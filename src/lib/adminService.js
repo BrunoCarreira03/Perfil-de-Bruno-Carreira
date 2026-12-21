@@ -11,9 +11,10 @@ import {
   updateDoc,
   writeBatch,
 } from "firebase/firestore"
-import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage"
+import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from "firebase/storage"
 import { defaultContact, defaultProjects } from "../data/defaultProjects"
 import { db, storage } from "./adminFirebase"
+import { getUploadToken, uploadApiUrl, usePiUploads } from "./uploadConfig"
 
 export async function seedLegacyProjectsIfNeeded() {
   const markerRef = doc(db, "settings", "legacy-projects-imported")
@@ -63,14 +64,29 @@ export function watchContact(onChange, onError) {
   )
 }
 
-export async function saveProject({ id, values, images, installers, removedAssets, existing }) {
+export async function saveProject({ id, values, images, installers, removedAssets, existing, onProgress }) {
   const projectRef = id ? doc(db, "projects", id) : doc(collection(db, "projects"))
   const projectId = projectRef.id
   const uploadedAssets = []
 
   try {
-    const newImages = await uploadAssets(projectId, "images", images, uploadedAssets)
-    const newInstallers = await uploadAssets(projectId, "installers", installers, uploadedAssets)
+    const totalBytes = [...images, ...installers].reduce((sum, file) => sum + file.size, 0)
+    let sentBytes = 0
+    const reportProgress = (file, fraction) => {
+      if (!onProgress || totalBytes === 0) return
+      onProgress({
+        fileName: file.name,
+        percent: Math.min(100, Math.round(((sentBytes + file.size * fraction) / totalBytes) * 100)),
+      })
+    }
+    const trackFile = async (uploadOne) => {
+      const asset = await uploadOne()
+      sentBytes += asset.size || 0
+      return asset
+    }
+    const newImages = await uploadAssets(projectId, "images", images, uploadedAssets, reportProgress, trackFile)
+    const newInstallers = await uploadAssets(projectId, "installers", installers, uploadedAssets, reportProgress, trackFile)
+    onProgress?.({ fileName: "", percent: 100 })
     const project = {
       title: values.title.trim(),
       description: values.description.trim(),
@@ -95,26 +111,97 @@ export async function saveProject({ id, values, images, installers, removedAsset
   }
 }
 
-async function uploadAssets(projectId, folder, files, uploadedAssets) {
+async function uploadAssets(projectId, folder, files, uploadedAssets, reportProgress, trackFile) {
   const assets = []
 
   for (const file of files) {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-")
-    const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`
-    const fileRef = ref(storage, `projects/${projectId}/${folder}/${uniqueName}`)
-    await uploadBytes(fileRef, file, { contentType: file.type || "application/octet-stream" })
-    const asset = {
-      name: file.name,
-      path: fileRef.fullPath,
-      url: await getDownloadURL(fileRef),
-      size: file.size,
-      contentType: file.type || "application/octet-stream",
-    }
+    const asset = await trackFile(() =>
+      usePiUploads
+        ? uploadToPi(projectId, folder, file, reportProgress)
+        : uploadToFirebase(projectId, folder, file, reportProgress),
+    )
     assets.push(asset)
     uploadedAssets.push(asset)
   }
 
   return assets
+}
+
+function uploadToFirebase(projectId, folder, file, reportProgress) {
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-")
+  const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`
+  const fileRef = ref(storage, `projects/${projectId}/${folder}/${uniqueName}`)
+  const task = uploadBytesResumable(fileRef, file, {
+    contentType: file.type || "application/octet-stream",
+  })
+
+  return new Promise((resolve, reject) => {
+    task.on(
+      "state_changed",
+      (snapshot) => {
+        const fraction = snapshot.totalBytes ? snapshot.bytesTransferred / snapshot.totalBytes : 0
+        reportProgress?.(file, fraction)
+      },
+      reject,
+      async () => {
+        try {
+          resolve({
+            name: file.name,
+            path: fileRef.fullPath,
+            url: await getDownloadURL(fileRef),
+            size: file.size,
+            contentType: file.type || "application/octet-stream",
+            provider: "firebase",
+          })
+        } catch (error) {
+          reject(error)
+        }
+      },
+    )
+  })
+}
+
+function uploadToPi(projectId, folder, file, reportProgress) {
+  const token = getUploadToken()
+  if (!token) {
+    return Promise.reject(
+      Object.assign(new Error("Falta o token de upload do servidor."), { code: "pi/missing-token" }),
+    )
+  }
+
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open("POST", `${uploadApiUrl}/projects/${encodeURIComponent(projectId)}/${folder}`)
+    request.setRequestHeader("Authorization", `Bearer ${token}`)
+    request.setRequestHeader("Content-Type", file.type || "application/octet-stream")
+    request.setRequestHeader("X-File-Name", encodeURIComponent(file.name))
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) reportProgress?.(file, event.loaded / event.total)
+    }
+    request.onload = () => {
+      let body = {}
+      try {
+        body = JSON.parse(request.responseText || "{}")
+      } catch {
+        body = {}
+      }
+      if (request.status >= 200 && request.status < 300) resolve(body)
+      else {
+        reject(
+          Object.assign(new Error(body.error || "O servidor recusou o ficheiro."), {
+            code: request.status === 401 ? "pi/unauthorized" : "pi/upload-failed",
+          }),
+        )
+      }
+    }
+    request.onerror = () =>
+      reject(
+        Object.assign(new Error("Não foi possível ligar ao servidor de uploads."), {
+          code: "pi/unreachable",
+        }),
+      )
+    request.send(file)
+  })
 }
 
 async function deleteAssets(assets = []) {
@@ -124,7 +211,17 @@ async function deleteAssets(assets = []) {
     if (!asset.path) continue
 
     try {
-      await deleteObject(ref(storage, asset.path))
+      if (asset.provider === "pi") {
+        const response = await fetch(`${uploadApiUrl}/files/${asset.path}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${getUploadToken()}` },
+        })
+        if (!response.ok && response.status !== 404) {
+          throw new Error(`Servidor respondeu ${response.status}.`)
+        }
+      } else {
+        await deleteObject(ref(storage, asset.path))
+      }
     } catch (error) {
       failures.push({ name: asset.name, error })
     }
