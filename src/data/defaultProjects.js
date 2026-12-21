@@ -63,7 +63,7 @@ export const defaultProjects = [
 
 export const defaultContact = {
   email: "brunocarreira2003@gmail.com",
-  githubUrl: "https://github.com/aluno24257",
+  githubUrl: "https://github.com/BrunoCarreira03",
   phone: "",
   linkedinUrl: "",
 }

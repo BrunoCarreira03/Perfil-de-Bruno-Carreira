@@ -12,10 +12,24 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true
+    host: true
+  },
+  preview: {
+    port: 5173,
+    host: true
   },
   build: {
     outDir: 'dist',
-    sourcemap: true
+    // Sem sourcemaps em produção: o dist fica muito mais leve (importante no Pi).
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom'],
+          firebase: ['firebase/app'],
+          'firebase-admin': ['firebase/auth', 'firebase/firestore', 'firebase/storage'],
+        },
+      },
+    },
   }
 })

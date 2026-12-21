@@ -48,6 +48,7 @@ function PortfolioPage() {
 
   return (
     <>
+      <a className="skip-link" href="#portfolio">Saltar para os projetos</a>
       <Header />
       <main role="main">
         <About />
