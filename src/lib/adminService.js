@@ -1,73 +1,49 @@
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  writeBatch,
-} from "firebase/firestore"
-import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from "firebase/storage"
 import { defaultContact, defaultProjects } from "../data/defaultProjects"
-import { db, storage } from "./adminFirebase"
-import { getUploadToken, uploadApiUrl, usePiUploads } from "./uploadConfig"
+import { apiBase, apiFetch, getSessionToken, watchEndpoint } from "./api"
 import { mergeProfile, profileToSave } from "./profile"
 
+// Backoffice sobre a API do Pi: dados em JSON no servidor, ficheiros na
+// pasta de uploads, sessão Bearer obtida no login (admin). Mantém as
+// assinaturas que os componentes já usavam com o Firestore.
+
 export async function seedLegacyProjectsIfNeeded() {
-  const markerRef = doc(db, "settings", "legacy-projects-imported")
-  const marker = await getDoc(markerRef)
-  if (marker.exists()) return
-
-  const existing = await getDocs(collection(db, "projects"))
-  const existingIds = new Set(existing.docs.map((project) => project.id))
-  const batch = writeBatch(db)
-
-  defaultProjects.forEach(({ id, ...project }) => {
-    if (!existingIds.has(id)) {
-      batch.set(doc(db, "projects", id), {
-        ...project,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      })
-    }
+  await apiFetch("/api/admin/projects/seed", {
+    method: "POST",
+    auth: true,
+    body: { projects: defaultProjects },
   })
-
-  batch.set(markerRef, { completedAt: serverTimestamp() })
-  await batch.commit()
 }
 
 export function watchProjects(onChange, onError) {
-  return onSnapshot(
-    collection(db, "projects"),
-    (snapshot) => {
-      if (snapshot.empty) {
-        getDoc(doc(db, "settings", "legacy-projects-imported"))
-          .then((marker) => onChange(marker.exists() ? [] : defaultProjects))
-          .catch(onError)
-        return
-      }
-
-      onChange(snapshot.docs.map((project) => ({ id: project.id, ...project.data() })))
+  return watchEndpoint(
+    "/api/admin/projects",
+    (data) => {
+      const projects = Array.isArray(data.projects) ? data.projects : []
+      if (projects.length) return projects
+      return data.legacyImported ? [] : defaultProjects
     },
+    onChange,
     onError,
+    { auth: true },
   )
 }
 
 export function watchContact(onChange, onError) {
-  return onSnapshot(
-    doc(db, "settings", "contact"),
-    (snapshot) => onChange(snapshot.exists() ? { ...defaultContact, ...snapshot.data() } : defaultContact),
+  return watchEndpoint(
+    "/api/public/contact",
+    (data) => ({ ...defaultContact, ...(data.contact || {}) }),
+    onChange,
     onError,
+    { auth: true },
   )
 }
 
+function newProjectId() {
+  return `projeto-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
 export async function saveProject({ id, values, images, installers, removedAssets, existing, onProgress }) {
-  const projectRef = id ? doc(db, "projects", id) : doc(collection(db, "projects"))
-  const projectId = projectRef.id
+  const projectId = id || newProjectId()
   const uploadedAssets = []
 
   try {
@@ -95,14 +71,17 @@ export async function saveProject({ id, values, images, installers, removedAsset
       published: values.published,
       images: [...(values.images || []), ...newImages],
       installFiles: [...(values.installFiles || []), ...newInstallers],
-      createdAt: existing?.createdAt || serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: existing?.createdAt || new Date().toISOString(),
     }
 
-    await setDoc(projectRef, project)
+    const saved = await apiFetch(`/api/admin/projects/${encodeURIComponent(projectId)}`, {
+      method: "PUT",
+      auth: true,
+      body: project,
+    })
 
     const cleanupErrors = await deleteAssets(removedAssets)
-    return { projectId, cleanupErrors, project }
+    return { projectId, cleanupErrors, project: saved.project }
   } catch (error) {
     const cleanupErrors = await deleteAssets(uploadedAssets)
     if (cleanupErrors.length) {
@@ -114,65 +93,25 @@ export async function saveProject({ id, values, images, installers, removedAsset
 
 async function uploadAssets(projectId, folder, files, uploadedAssets, reportProgress, trackFile) {
   const assets = []
-
   for (const file of files) {
-    const asset = await trackFile(() =>
-      usePiUploads
-        ? uploadToPi(projectId, folder, file, reportProgress)
-        : uploadToFirebase(projectId, folder, file, reportProgress),
-    )
+    const asset = await trackFile(() => uploadToPi(projectId, folder, file, reportProgress))
     assets.push(asset)
     uploadedAssets.push(asset)
   }
-
   return assets
 }
 
-function uploadToFirebase(projectId, folder, file, reportProgress) {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-")
-  const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${safeName}`
-  const fileRef = ref(storage, `projects/${projectId}/${folder}/${uniqueName}`)
-  const task = uploadBytesResumable(fileRef, file, {
-    contentType: file.type || "application/octet-stream",
-  })
-
-  return new Promise((resolve, reject) => {
-    task.on(
-      "state_changed",
-      (snapshot) => {
-        const fraction = snapshot.totalBytes ? snapshot.bytesTransferred / snapshot.totalBytes : 0
-        reportProgress?.(file, fraction)
-      },
-      reject,
-      async () => {
-        try {
-          resolve({
-            name: file.name,
-            path: fileRef.fullPath,
-            url: await getDownloadURL(fileRef),
-            size: file.size,
-            contentType: file.type || "application/octet-stream",
-            provider: "firebase",
-          })
-        } catch (error) {
-          reject(error)
-        }
-      },
-    )
-  })
-}
-
 function uploadToPi(projectId, folder, file, reportProgress) {
-  const token = getUploadToken()
+  const token = getSessionToken()
   if (!token) {
     return Promise.reject(
-      Object.assign(new Error("Falta o token de upload do servidor."), { code: "pi/missing-token" }),
+      Object.assign(new Error("Sessão expirada. Inicie sessão novamente."), { code: "api/unauthorized" }),
     )
   }
 
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest()
-    request.open("POST", `${uploadApiUrl}/projects/${encodeURIComponent(projectId)}/${folder}`)
+    request.open("POST", `${apiBase}/projects/${encodeURIComponent(projectId)}/${folder}`)
     request.setRequestHeader("Authorization", `Bearer ${token}`)
     request.setRequestHeader("Content-Type", file.type || "application/octet-stream")
     request.setRequestHeader("X-File-Name", encodeURIComponent(file.name))
@@ -190,15 +129,16 @@ function uploadToPi(projectId, folder, file, reportProgress) {
       else {
         reject(
           Object.assign(new Error(body.error || "O servidor recusou o ficheiro."), {
-            code: request.status === 401 ? "pi/unauthorized" : "pi/upload-failed",
+            code: request.status === 401 ? "api/unauthorized" : "api/upload-failed",
+            status: request.status,
           }),
         )
       }
     }
     request.onerror = () =>
       reject(
-        Object.assign(new Error("Não foi possível ligar ao servidor de uploads."), {
-          code: "pi/unreachable",
+        Object.assign(new Error("Não foi possível ligar ao servidor de ficheiros."), {
+          code: "api/unreachable",
         }),
       )
     request.send(file)
@@ -209,19 +149,18 @@ async function deleteAssets(assets = []) {
   const failures = []
 
   for (const asset of assets) {
-    if (!asset.path) continue
+    if (!asset?.path) continue
+    // Só ficheiros guardados no Pi podem ser apagados por esta API;
+    // assets antigos de outro fornecedor ficam apenas desassociados.
+    if (asset.provider && asset.provider !== "pi") continue
 
     try {
-      if (asset.provider === "pi") {
-        const response = await fetch(`${uploadApiUrl}/files/${asset.path}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${getUploadToken()}` },
-        })
-        if (!response.ok && response.status !== 404) {
-          throw new Error(`Servidor respondeu ${response.status}.`)
-        }
-      } else {
-        await deleteObject(ref(storage, asset.path))
+      const response = await fetch(`${apiBase}/files/${asset.path}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${getSessionToken()}` },
+      })
+      if (!response.ok && response.status !== 404) {
+        throw new Error(`Servidor respondeu ${response.status}.`)
       }
     } catch (error) {
       failures.push({ name: asset.name, error })
@@ -232,16 +171,21 @@ async function deleteAssets(assets = []) {
 }
 
 export async function deleteProject(project) {
-  await deleteDoc(doc(db, "projects", project.id))
+  await apiFetch(`/api/admin/projects/${encodeURIComponent(project.id)}`, {
+    method: "DELETE",
+    auth: true,
+  })
   const failures = await deleteAssets([...(project.images || []), ...(project.installFiles || [])])
   return failures
 }
 
 export function watchProfile(onChange, onError) {
-  return onSnapshot(
-    doc(db, "settings", "profile"),
-    (snapshot) => onChange(mergeProfile(snapshot.exists() ? snapshot.data() : null)),
+  return watchEndpoint(
+    "/api/public/profile",
+    (data) => mergeProfile(data.profile),
+    onChange,
     onError,
+    { auth: true },
   )
 }
 
@@ -250,22 +194,16 @@ export async function saveProfile(values, avatarFile) {
   let uploadedAvatar = null
   try {
     if (avatarFile) {
-      uploadedAvatar = usePiUploads
-        ? await uploadToPi("perfil", "images", avatarFile, null)
-        : await uploadToFirebase("perfil", "images", avatarFile, null)
+      uploadedAvatar = await uploadToPi("perfil", "images", avatarFile, null)
       avatar = uploadedAvatar
     }
     const profile = profileToSave(values, avatar)
-    await setDoc(
-      doc(db, "settings", "profile"),
-      { ...profile, updatedAt: serverTimestamp() },
-      { merge: true },
-    )
+    const saved = await apiFetch("/api/admin/profile", { method: "PUT", auth: true, body: profile })
     // Foto antiga removida só depois de a nova estar guardada.
     if (uploadedAvatar && values.avatar?.path && values.avatar.path !== uploadedAvatar.path) {
       await deleteAssets([values.avatar]).catch(() => {})
     }
-    return mergeProfile(profile)
+    return mergeProfile(saved.profile)
   } catch (error) {
     if (uploadedAvatar) await deleteAssets([uploadedAvatar]).catch(() => {})
     throw error
@@ -273,38 +211,41 @@ export async function saveProfile(values, avatarFile) {
 }
 
 export async function saveContact(contact) {
-  await setDoc(
-    doc(db, "settings", "contact"),
-    { ...contact, updatedAt: serverTimestamp() },
-    { merge: true },
-  )
+  await apiFetch("/api/admin/contact", { method: "PUT", auth: true, body: contact })
 }
 
 export function watchNotes(onChange, onError) {
-  return onSnapshot(collection(db, "notes"), (snapshot) => {
-    const notes = snapshot.docs.map((note) => ({ id: note.id, ...note.data() }))
-    notes.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0))
-    onChange(notes)
-  }, onError)
+  return watchEndpoint(
+    "/api/admin/notes",
+    (data) => {
+      const notes = Array.isArray(data.notes) ? [...data.notes] : []
+      notes.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))
+      return notes
+    },
+    onChange,
+    onError,
+    { auth: true },
+  )
 }
 
 export async function createNote(title, content) {
-  return addDoc(collection(db, "notes"), {
-    title: title.trim(),
-    content: content.trim(),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  const data = await apiFetch("/api/admin/notes", {
+    method: "POST",
+    auth: true,
+    body: { title: title.trim(), content: content.trim() },
   })
+  return data.note
 }
 
 export async function updateNote(id, title, content) {
-  return updateDoc(doc(db, "notes", id), {
-    title: title.trim(),
-    content: content.trim(),
-    updatedAt: serverTimestamp(),
+  const data = await apiFetch(`/api/admin/notes/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    auth: true,
+    body: { title: title.trim(), content: content.trim() },
   })
+  return data.note
 }
 
 export async function removeNote(id) {
-  return deleteDoc(doc(db, "notes", id))
+  await apiFetch(`/api/admin/notes/${encodeURIComponent(id)}`, { method: "DELETE", auth: true })
 }

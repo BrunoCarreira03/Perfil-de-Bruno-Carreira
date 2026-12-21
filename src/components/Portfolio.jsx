@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Download, ExternalLink, Eye, Search, X } from "lucide-react"
 import { defaultProjects } from "../data/defaultProjects"
-import { firebaseConfigured } from "../lib/firebase"
 import { filterProjects, formatBytes, safeUrl } from "../lib/projectUtils"
 import { Input } from "./shadcn/input"
 import { Alert, AlertDescription } from "./shadcn/alert"
@@ -18,7 +17,7 @@ import {
 const Portfolio = () => {
   const [projects, setProjects] = useState(defaultProjects)
   const [loadError, setLoadError] = useState("")
-  const [isUpdating, setIsUpdating] = useState(firebaseConfigured)
+  const [isUpdating, setIsUpdating] = useState(true)
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState("all")
   const [selected, setSelected] = useState(null)
@@ -57,8 +56,6 @@ const Portfolio = () => {
   }, [selected])
 
   useEffect(() => {
-    if (!firebaseConfigured) return undefined
-
     let active = true
     let unsubscribe
 

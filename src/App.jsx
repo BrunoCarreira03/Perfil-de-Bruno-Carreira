@@ -6,7 +6,6 @@ import Contact from './components/Contact'
 import Notes from './components/Notes.jsx'
 import Footer from './components/Footer.jsx'
 import { useScrollAnimations } from './hooks/useScrollAnimations'
-import { firebaseConfigured } from './lib/firebase'
 import { defaultProfile } from './lib/profile'
 import { useSmoothScrolling } from './hooks/useSmoothScrolling'
 const AdminPage = lazy(() => import('./AdminPage.jsx'))
@@ -50,7 +49,6 @@ function PortfolioPage() {
   const [profile, setProfile] = useState(defaultProfile)
 
   useEffect(() => {
-    if (!firebaseConfigured) return undefined
     let active = true
     let unsubscribe
     import('./lib/publicService.js')

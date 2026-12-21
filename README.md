@@ -10,13 +10,13 @@ Portfólio profissional responsivo de Bruno Sebastião Carreira, Técnico de Ele
 
 ### Backoffice e conteúdo
 
-- **Backoffice** disponível em `/backoffice`, com autenticação Firebase por email e palavra-passe
+- **Backoffice** disponível em `/backoffice`, com utilizador e palavra-passe validados no servidor do Raspberry Pi (`ADMIN_USER`/`ADMIN_PASSWORD` no ficheiro env do Pi, fora do Git)
 - **Projetos** com criação, edição, publicação, várias imagens e ficheiros de instalação
-- **Contactos** editáveis e sincronizados com a página pública
+- **Perfil e contactos** editáveis e sincronizados com a página pública
 - **Notas privadas** com operações de criação, edição e eliminação
-- **Firestore e Firebase Storage** para persistência e upload dos conteúdos
-- **Regras de segurança incluídas**: leitura pública apenas dos dados do portfólio; escrita limitada ao email de administração verificado
-- Os cinco projetos já existentes no portfólio são importados para o Firestore no primeiro acesso autenticado
+- **Dados e ficheiros no Raspberry Pi**: JSON em `~/dados/perfil/dados.json` e uploads em `~/dados/perfil/uploads`, servidos pela API em `server/upload-api.mjs`
+- **Leitura pública** apenas de projetos publicados, perfil e contactos; rascunhos e notas exigem sessão de administração
+- Os cinco projetos já existentes no portfólio são importados para o servidor no primeiro acesso autenticado
 
 ### 🎨 Design e Interface
 
@@ -111,7 +111,7 @@ Perfil-de-Bruno-Carreira/
 ### Backend
 
 - **PHP** - Processamento do formulário de contacto
-- **Firebase Authentication, Firestore e Storage** - Acesso do administrador, dados e ficheiros do portfólio
+- **API Node no Raspberry Pi** (`server/upload-api.mjs`) - Autenticação do backoffice, dados em JSON e ficheiros do portfólio
 
 ### Funcionalidades Modernas
 
@@ -132,17 +132,22 @@ Perfil-de-Bruno-Carreira/
 ### Configuração Local
 
 1. Instale as dependências com `npm install`
-2. Crie um projeto Firebase e ative Email/Password em Authentication
-3. Crie o utilizador administrador no Firebase e verifique o email; a aplicação não disponibiliza registo público
-4. Ative Firestore Database e Firebase Storage
-5. Preencha o ficheiro `.env` com as configurações da aplicação Firebase e `VITE_FIREBASE_ADMIN_EMAIL`
-6. Confirme que o email administrador em `firestore.rules` e `storage.rules` corresponde a `VITE_FIREBASE_ADMIN_EMAIL`
-7. Publique as regras com `firebase deploy --only firestore:rules,storage --project ID_DO_PROJETO`
-8. Inicie o site com `npm run dev` e abra `http://localhost:3000/backoffice`
+2. Arranque a API do Pi localmente (noutro terminal):
 
-As configurações `VITE_FIREBASE_*` são incluídas no bundle do navegador; não coloque chaves de conta de serviço no frontend. A proteção dos dados é aplicada pelas regras do Firestore e Storage. Os projetos e os ficheiros de instalação são públicos para permitir a sua apresentação e download; as notas são privadas. O Storage permite imagens inferiores a 10 MB e ficheiros inferiores a 500 MB, sujeito aos limites e custos do plano Firebase.
+   ```bash
+   UPLOAD_TOKEN=token-local ADMIN_USER=admin ADMIN_PASSWORD=admin \
+     DATA_FILE=/tmp/perfil-dados.json DATA_DIR=/tmp/perfil-uploads \
+     node server/upload-api.mjs
+   ```
 
-O painel exige que o utilizador tenha o email configurado em `VITE_FIREBASE_ADMIN_EMAIL` e que esse endereço esteja verificado. O mesmo endereço deve constar nas duas regras Firebase. As regras continuam a permitir escrita apenas para esse endereço verificado, mesmo que alguém tente criar outra conta fora da aplicação. Publique as regras antes de disponibilizar o site.
+3. Inicie o site com `npm run dev` e abra `http://localhost:3000/backoffice`
+   (o Vite faz proxy de `/api`, `/files` e `/projects` para a API na porta 8080)
+
+Em produção o site e a API correm no Raspberry Pi; ver
+`docs/servidor-raspberry-pi.md` para serviços systemd, variáveis de
+ambiente, backups e como mudar o utilizador/palavra-passe do backoffice.
+Sem dados guardados no servidor, a página pública mostra os projetos,
+perfil e contactos predefinidos do código.
 
 ### Configuração do Formulário
 

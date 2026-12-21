@@ -1,37 +1,33 @@
-import { collection, doc, getDoc, getFirestore, onSnapshot } from "firebase/firestore"
 import { defaultContact, defaultProjects } from "../data/defaultProjects"
+import { watchEndpoint } from "./api"
 import { mergeProfile } from "./profile"
-import { firebaseApp } from "./firebase"
 
-const db = firebaseApp ? getFirestore(firebaseApp) : null
+// Leitura pública a partir da API do Pi. Sem dados guardados (ou com a
+// API inacessível) a página mantém os valores predefinidos, nunca fica
+// em branco.
 
 export function watchProjects(onChange, onError) {
-  return onSnapshot(
-    collection(db, "projects"),
-    (snapshot) => {
-      if (!snapshot.empty) {
-        onChange(snapshot.docs.map((project) => ({ id: project.id, ...project.data() })))
-        return
-      }
-
-      getDoc(doc(db, "settings", "legacy-projects-imported"))
-        .then((marker) => onChange(marker.exists() ? [] : defaultProjects))
-        .catch(onError)
+  return watchEndpoint(
+    "/api/public/projects",
+    (data) => {
+      const projects = Array.isArray(data.projects) ? data.projects : []
+      if (projects.length) return projects
+      return data.legacyImported ? [] : defaultProjects
     },
-    onError,
+    onChange,
+    (error) => {
+      onChange(defaultProjects)
+      onError?.(error)
+    },
   )
 }
 
 export function watchProfile(onChange, onError) {
-  if (!db) {
-    onChange(mergeProfile(null))
-    return () => {}
-  }
-  return onSnapshot(
-    doc(db, "settings", "profile"),
-    (snapshot) => onChange(mergeProfile(snapshot.exists() ? snapshot.data() : null)),
+  return watchEndpoint(
+    "/api/public/profile",
+    (data) => mergeProfile(data.profile),
+    onChange,
     (error) => {
-      // Sem acesso ao Firestore a página mantém o perfil predefinido.
       onChange(mergeProfile(null))
       onError?.(error)
     },
@@ -39,9 +35,13 @@ export function watchProfile(onChange, onError) {
 }
 
 export function watchContact(onChange, onError) {
-  return onSnapshot(
-    doc(db, "settings", "contact"),
-    (snapshot) => onChange(snapshot.exists() ? { ...defaultContact, ...snapshot.data() } : defaultContact),
-    onError,
+  return watchEndpoint(
+    "/api/public/contact",
+    (data) => ({ ...defaultContact, ...(data.contact || {}) }),
+    onChange,
+    (error) => {
+      onChange(defaultContact)
+      onError?.(error)
+    },
   )
 }

@@ -24,7 +24,7 @@ export default function NotesManager() {
     setNotes(savedNotes)
     setIsLoading(false)
   }, () => {
-    setErrorMessage("Não foi possível carregar as notas do Firebase.")
+    setErrorMessage("Não foi possível carregar as notas do servidor.")
     setIsLoading(false)
   }), [])
 
@@ -43,7 +43,7 @@ export default function NotesManager() {
       setContent("")
       setSuccessMessage("Nota criada.")
     } catch {
-      setErrorMessage("Não foi possível criar a nota. Verifique as regras do Firebase.")
+      setErrorMessage("Não foi possível criar a nota. Confirme a sessão e tente novamente.")
     } finally {
       setIsSaving(false)
     }
@@ -66,7 +66,7 @@ export default function NotesManager() {
       setEditingId(null)
       setSuccessMessage("Nota atualizada.")
     } catch {
-      setErrorMessage("Não foi possível atualizar a nota. Verifique as regras do Firebase.")
+      setErrorMessage("Não foi possível atualizar a nota. Confirme a sessão e tente novamente.")
     } finally {
       setIsSaving(false)
     }
@@ -80,7 +80,7 @@ export default function NotesManager() {
       await removeNote(note.id)
       setSuccessMessage("Nota eliminada.")
     } catch {
-      setErrorMessage("Não foi possível eliminar a nota. Verifique as regras do Firebase.")
+      setErrorMessage("Não foi possível eliminar a nota. Confirme a sessão e tente novamente.")
     }
   }
 
@@ -90,7 +90,7 @@ export default function NotesManager() {
         <div>
           <p className="admin-eyebrow">Organização</p>
           <h2>Notas</h2>
-          <p>Notas privadas, guardadas no Firebase e visíveis apenas à conta de administração.</p>
+          <p>Notas privadas, guardadas no servidor e visíveis apenas com sessão de administração.</p>
         </div>
       </div>
       {errorMessage && <Alert className="admin-feedback" variant="destructive"><AlertDescription>{errorMessage}</AlertDescription></Alert>}

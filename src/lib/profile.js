@@ -1,8 +1,8 @@
-// Perfil público editável no backoffice (Firestore: settings/profile).
+// Perfil público editável no backoffice (API do Pi: /api/public/profile).
 //
 // A página pública usa sempre mergeProfile(): qualquer campo em falta,
 // vazio ou inválido cai para os valores predefinidos abaixo, por isso o
-// site nunca fica em branco mesmo sem documento ou sem Firestore.
+// site nunca fica em branco mesmo sem dados guardados ou sem API.
 
 export const defaultProfile = {
   name: "Bruno Sebastião Carreira",
@@ -79,7 +79,7 @@ export function mergeProfile(saved) {
   }
 }
 
-// Prepara os valores do formulário do backoffice para guardar no Firestore.
+// Prepara os valores do formulário do backoffice para guardar na API.
 export function profileToSave(values, avatar) {
   const merged = mergeProfile({ ...values, avatar })
   return {

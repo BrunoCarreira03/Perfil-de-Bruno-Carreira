@@ -19,7 +19,7 @@ export default function ContactsManager() {
     setContact(savedContact)
     setIsLoading(false)
   }, () => {
-    setErrorMessage("Não foi possível carregar os contactos do Firebase.")
+    setErrorMessage("Não foi possível carregar os contactos do servidor.")
     setIsLoading(false)
   }), [])
 
@@ -37,7 +37,7 @@ export default function ContactsManager() {
       await saveContact(contact)
       setSuccessMessage("Contactos atualizados com sucesso.")
     } catch {
-      setErrorMessage("Não foi possível guardar os contactos. Verifique as regras do Firebase.")
+      setErrorMessage("Não foi possível guardar os contactos. Confirme a sessão e tente novamente.")
     } finally {
       setIsSaving(false)
     }

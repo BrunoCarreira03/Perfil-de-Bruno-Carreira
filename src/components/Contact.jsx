@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import { ContactRound, ExternalLink, Mail, Phone } from "lucide-react"
 import { useFormValidation } from "../hooks/useFormValidation"
 import { defaultContact } from "../data/defaultProjects"
-import { firebaseConfigured } from "../lib/firebase"
 import { Alert, AlertDescription } from "./shadcn/alert"
 import { Button } from "./shadcn/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./shadcn/card"
@@ -21,8 +20,6 @@ const Contact = () => {
   const { errors, validateField, validateForm, clearFieldError } = useFormValidation()
 
   useEffect(() => {
-    if (!firebaseConfigured) return undefined
-
     let active = true
     let unsubscribe
 

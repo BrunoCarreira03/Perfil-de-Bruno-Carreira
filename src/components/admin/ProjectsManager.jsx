@@ -15,7 +15,6 @@ import { Input } from "../shadcn/input"
 import { Label } from "../shadcn/label"
 import { Textarea } from "../shadcn/textarea"
 import { filterProjects, formatBytes } from "../../lib/projectUtils"
-import { getUploadToken, setUploadToken, usePiUploads } from "../../lib/uploadConfig"
 
 const emptyValues = () => ({
   title: "",
@@ -27,22 +26,13 @@ const emptyValues = () => ({
 })
 
 const friendlyError = (error) => {
-  if (error.code === "permission-denied") {
-    return "A operação foi recusada pelas regras do Firebase. Confirme o email de administração e publique as regras."
+  if (error.code === "api/unauthorized") {
+    return "Sessão expirada. Termine a sessão, inicie novamente e tente outra vez."
   }
-  if (error.code === "storage/unauthorized") {
-    return "O Firebase Storage recusou o ficheiro. Verifique as regras e o tamanho permitido."
+  if (error.code === "api/unreachable") {
+    return "Não foi possível ligar ao servidor. Confirme que o Raspberry Pi está ligado."
   }
-  if (error.code === "pi/missing-token") {
-    return "Introduza o token de upload do servidor (Raspberry Pi) antes de guardar."
-  }
-  if (error.code === "pi/unauthorized") {
-    return "O servidor recusou o token de upload. Confirme o token e tente novamente."
-  }
-  if (error.code === "pi/unreachable") {
-    return "Não foi possível ligar ao servidor de uploads. Confirme que o Raspberry Pi está ligado e na mesma rede/Tailscale."
-  }
-  return "Não foi possível carregar ou guardar os projetos. Tente novamente."
+  return error.message || "Não foi possível carregar ou guardar os projetos. Tente novamente."
 }
 
 export default function ProjectsManager() {
@@ -60,7 +50,6 @@ export default function ProjectsManager() {
   const [filter, setFilter] = useState("all")
   const [uploadProgress, setUploadProgress] = useState(null)
   const [dragKind, setDragKind] = useState("")
-  const [uploadToken, setUploadTokenState] = useState(getUploadToken)
 
   useEffect(() => {
     let cancelled = false
@@ -344,26 +333,6 @@ export default function ProjectsManager() {
                   />
                 ))}
               </div>
-
-              {usePiUploads && (
-                <div className="admin-field">
-                  <Label htmlFor="upload-token">Token de upload do servidor (Raspberry Pi)</Label>
-                  <Input
-                    autoComplete="off"
-                    id="upload-token"
-                    onChange={(event) => {
-                      setUploadTokenState(event.target.value)
-                      setUploadToken(event.target.value)
-                    }}
-                    placeholder="Token definido no servidor"
-                    type="password"
-                    value={uploadToken}
-                  />
-                  <span className="admin-field-hint">
-                    Guardado apenas nesta sessão do browser.
-                  </span>
-                </div>
-              )}
 
               {uploadProgress && (
                 <div className="admin-upload-progress" role="status">

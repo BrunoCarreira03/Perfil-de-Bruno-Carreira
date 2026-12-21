@@ -12,7 +12,7 @@ async function startServer() {
   const port = 18080 + Math.floor(Math.random() * 1000)
   const child = spawn(process.execPath, ["server/upload-api.mjs"], {
     cwd: path.resolve(import.meta.dirname, ".."),
-    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, UPLOAD_TOKEN: TOKEN },
+    env: { ...process.env, PORT: String(port), DATA_DIR: dataDir, DATA_FILE: path.join(dataDir, "dados.json"), UPLOAD_TOKEN: TOKEN, ADMIN_USER: "admin", ADMIN_PASSWORD: "admin" },
     stdio: ["ignore", "pipe", "pipe"],
   })
   const base = `http://127.0.0.1:${port}`
@@ -58,7 +58,7 @@ test("API de uploads: autenticação, upload, download, lista e eliminação", a
   assert.equal(asset.provider, "pi")
   assert.match(asset.path, /^projects\/teste\/images\/.+-foto-teste\.png$/)
 
-  const download = await fetch(asset.url)
+  const download = await fetch(new URL(asset.url, base))
   assert.equal(download.status, 200)
   assert.equal(await download.text(), "conteudo-da-imagem")
 
@@ -73,7 +73,7 @@ test("API de uploads: autenticação, upload, download, lista e eliminação", a
     headers: { Authorization: `Bearer ${TOKEN}` },
   })
   assert.equal(remove.status, 200)
-  assert.equal((await fetch(asset.url)).status, 404)
+  assert.equal((await fetch(new URL(asset.url, base))).status, 404)
 })
 
 test("API de uploads recusa não-imagens na pasta de imagens", async (t) => {

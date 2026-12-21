@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import { ImagePlus, Save } from "lucide-react"
 import { saveProfile, watchProfile } from "../../lib/adminService"
 import { defaultProfile } from "../../lib/profile"
-import { getUploadToken, setUploadToken, usePiUploads } from "../../lib/uploadConfig"
 import { Alert, AlertDescription } from "../shadcn/alert"
 import { Button } from "../shadcn/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../shadcn/card"
@@ -11,19 +10,13 @@ import { Label } from "../shadcn/label"
 import { Textarea } from "../shadcn/textarea"
 
 const friendlyError = (error) => {
-  if (error?.code === "permission-denied") {
-    return "O Firebase recusou a gravação. Confirme o email de administração e as regras publicadas."
+  if (error?.code === "api/unauthorized") {
+    return "Sessão expirada. Termine a sessão, inicie novamente e tente outra vez."
   }
-  if (error?.code === "pi/missing-token") {
-    return "Introduza o token de upload do servidor (Raspberry Pi) antes de guardar a foto."
+  if (error?.code === "api/unreachable") {
+    return "Não foi possível ligar ao servidor. Confirme que o Raspberry Pi está ligado."
   }
-  if (error?.code === "pi/unauthorized") {
-    return "O servidor recusou o token de upload. Confirme o token e tente novamente."
-  }
-  if (error?.code === "pi/unreachable") {
-    return "Não foi possível ligar ao servidor de uploads. Confirme que o Raspberry Pi está ligado e na mesma rede/Tailscale."
-  }
-  return "Não foi possível guardar o perfil. Tente novamente."
+  return error?.message || "Não foi possível guardar o perfil. Tente novamente."
 }
 
 export default function ProfileManager() {
@@ -33,7 +26,6 @@ export default function ProfileManager() {
   }))
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState("")
-  const [uploadToken, setUploadTokenState] = useState(getUploadToken)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState("")
@@ -47,7 +39,7 @@ export default function ProfileManager() {
           setIsLoading(false)
         },
         () => {
-          setErrorMessage("Não foi possível carregar o perfil do Firebase.")
+          setErrorMessage("Não foi possível carregar o perfil do servidor.")
           setIsLoading(false)
         },
       ),
@@ -224,26 +216,6 @@ export default function ProfileManager() {
                   value={values.linkedinUrl}
                 />
               </div>
-
-              {usePiUploads && avatarFile && (
-                <div className="admin-field">
-                  <Label htmlFor="profile-upload-token">
-                    Token de upload do servidor (Raspberry Pi)
-                  </Label>
-                  <Input
-                    autoComplete="off"
-                    id="profile-upload-token"
-                    onChange={(event) => {
-                      setUploadTokenState(event.target.value)
-                      setUploadToken(event.target.value)
-                    }}
-                    placeholder="Token definido no servidor"
-                    type="password"
-                    value={uploadToken}
-                  />
-                  <span className="admin-field-hint">Guardado apenas nesta sessão do browser.</span>
-                </div>
-              )}
 
               <Button disabled={isSaving} type="submit">
                 <Save size={16} aria-hidden="true" />
