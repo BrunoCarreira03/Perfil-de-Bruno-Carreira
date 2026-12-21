@@ -1630,3 +1630,25 @@ html.dark .project-modal-actions button {
 html.dark .site-footer {
   background: #070f1d;
 }
+html.dark .site-footer {
+  background: #070f1d;
+}
+
+/* O backoffice mantém o tema claro próprio, mesmo com o site em escuro. */
+html.dark .admin-login-page {
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --primary: 215 55% 27%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 47%;
+  --accent-foreground: 222 47% 11%;
+  --border: 214 32% 91%;
+  --input: 214 32% 86%;
+  --ring: 215 55% 35%;
+  color-scheme: light;
+}
