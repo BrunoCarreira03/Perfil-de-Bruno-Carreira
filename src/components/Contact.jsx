@@ -16,7 +16,6 @@ const Contact = () => {
     email: "",
     mensagem: "",
   })
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [feedback, setFeedback] = useState({ message: "", type: "" })
   const [contactInfo, setContactInfo] = useState(defaultContact)
   const { errors, validateField, validateForm, clearFieldError } = useFormValidation()
@@ -71,26 +70,21 @@ const Contact = () => {
       return
     }
 
-    setIsSubmitting(true)
-    setFeedback({ message: "", type: "" })
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-      setFeedback({
-        message: "Mensagem enviada com sucesso! Responderemos em breve.",
-        type: "success",
-      })
-      setFormData({ nome: "", email: "", mensagem: "" })
-
-      setTimeout(() => setFeedback({ message: "", type: "" }), 5000)
-    } catch {
-      setFeedback({
-        message: "Ocorreu um erro ao enviar a mensagem. Tente novamente.",
-        type: "error",
-      })
-    } finally {
-      setIsSubmitting(false)
-    }
+    // Sem backend de email neste alojamento: abrir o cliente de email do
+    // visitante com a mensagem preparada, em vez de fingir um envio.
+    const subject = encodeURIComponent(`Contacto do portfólio — ${formData.nome}`)
+    const body = encodeURIComponent(
+      `${formData.mensagem}\n\n— ${formData.nome} (${formData.email})`,
+    )
+    const destination = contactInfo.email || defaultContact.email
+    window.location.href = `mailto:${destination}?subject=${subject}&body=${body}`
+    setFeedback({
+      message:
+        "Abrimos o seu cliente de email com a mensagem preparada. Confirme o envio por lá — ou escreva diretamente para " +
+        destination +
+        ".",
+      type: "success",
+    })
   }
 
   const contactLinks = [
@@ -200,8 +194,8 @@ const Contact = () => {
                   </span>
                 </div>
 
-                <Button className="submit-btn" disabled={isSubmitting} type="submit">
-                  {isSubmitting ? "A enviar..." : "Enviar mensagem"}
+                <Button className="submit-btn" type="submit">
+                  Preparar email
                 </Button>
 
                 {feedback.message && (
