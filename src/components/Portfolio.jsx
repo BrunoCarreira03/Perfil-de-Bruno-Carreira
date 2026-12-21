@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Download, ExternalLink, Eye, Search, X } from "lucide-react"
 import { defaultProjects } from "../data/defaultProjects"
 import { firebaseConfigured } from "../lib/firebase"
-import { filterProjects, formatBytes } from "../lib/projectUtils"
+import { filterProjects, formatBytes, safeUrl } from "../lib/projectUtils"
 import { Input } from "./shadcn/input"
 import { Alert, AlertDescription } from "./shadcn/alert"
 import { Badge } from "./shadcn/badge"
@@ -23,13 +23,37 @@ const Portfolio = () => {
   const [filter, setFilter] = useState("all")
   const [selected, setSelected] = useState(null)
   const [selectedImage, setSelectedImage] = useState(0)
+  const modalRef = useRef(null)
+  const closeButtonRef = useRef(null)
 
   useEffect(() => {
     if (!selected) return undefined
-    const onKey = (event) => { if (event.key === "Escape") setSelected(null) }
+    const previouslyFocused = document.activeElement
+    closeButtonRef.current?.focus()
+    const onKey = (event) => {
+      if (event.key === "Escape") setSelected(null)
+      if (event.key !== "Tab" || !modalRef.current) return
+      const focusable = modalRef.current.querySelectorAll(
+        'a[href], button:not([disabled])',
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener("keydown", onKey)
     document.body.style.overflow = "hidden"
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = "" }
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      document.body.style.overflow = ""
+      previouslyFocused?.focus?.()
+    }
   }, [selected])
 
   useEffect(() => {
@@ -62,6 +86,18 @@ const Portfolio = () => {
       unsubscribe?.()
     }
   }, [])
+
+  const openProject = (project) => {
+    setSelected({
+      ...project,
+      websiteUrl: safeUrl(project.websiteUrl),
+      images: (Array.isArray(project.images) ? project.images : [])
+        .filter((image) => safeUrl(image?.url)),
+      installFiles: (Array.isArray(project.installFiles) ? project.installFiles : [])
+        .filter((file) => safeUrl(file?.url)),
+    })
+    setSelectedImage(0)
+  }
 
   const publishedProjects = projects.filter((project) => project.published !== false)
   const visibleProjects = filterProjects(publishedProjects, { search, filter })
@@ -145,8 +181,11 @@ const Portfolio = () => {
         ) : (
           <div className="portfolio-grid">
             {visibleProjects.map((project) => {
-              const images = Array.isArray(project.images) ? project.images : []
-              const installFiles = Array.isArray(project.installFiles) ? project.installFiles : []
+              const images = (Array.isArray(project.images) ? project.images : [])
+                .filter((image) => safeUrl(image?.url))
+              const installFiles = (Array.isArray(project.installFiles) ? project.installFiles : [])
+                .filter((file) => safeUrl(file?.url))
+              const websiteUrl = safeUrl(project.websiteUrl)
 
               return (
                 <Card key={project.id || project.title} className="project-card">
@@ -154,7 +193,7 @@ const Portfolio = () => {
                     <button
                       type="button"
                       className="project-card-media"
-                      onClick={() => { setSelected(project); setSelectedImage(0) }}
+                      onClick={() => openProject(project)}
                       aria-label={`Ver detalhes de ${project.title}`}
                     >
                       <img
@@ -185,13 +224,13 @@ const Portfolio = () => {
                       size="sm"
                       type="button"
                       variant="outline"
-                      onClick={() => { setSelected(project); setSelectedImage(0) }}
+                      onClick={() => openProject(project)}
                     >
                       <Eye size={15} aria-hidden="true" /> Ver detalhes
                     </Button>
-                    {project.websiteUrl && (
+                    {websiteUrl && (
                       <Button asChild size="sm" variant="outline">
-                        <a href={project.websiteUrl} rel="noreferrer" target="_blank">
+                        <a href={websiteUrl} rel="noreferrer" target="_blank">
                           Visitar projeto <ExternalLink size={15} aria-hidden="true" />
                         </a>
                       </Button>
@@ -204,7 +243,7 @@ const Portfolio = () => {
                       >
                         <a
                           aria-label={`Descarregar ${file.name || project.title}`}
-                          download={file.name || true}
+                          download={file.name || "ficheiro"}
                           href={file.url}
                         >
                           <Download size={15} aria-hidden="true" />
@@ -227,6 +266,7 @@ const Portfolio = () => {
           onClick={() => setSelected(null)}
         >
           <div
+            ref={modalRef}
             className="project-modal"
             role="dialog"
             aria-modal="true"
@@ -234,6 +274,7 @@ const Portfolio = () => {
             onClick={(event) => event.stopPropagation()}
           >
             <button
+              ref={closeButtonRef}
               type="button"
               className="project-modal-close"
               aria-label="Fechar detalhes"
@@ -280,7 +321,7 @@ const Portfolio = () => {
                 )}
                 {(Array.isArray(selected.installFiles) ? selected.installFiles : []).map((file, index) => (
                   <Button asChild key={file.path || file.url || index} size="sm">
-                    <a aria-label={`Descarregar ${file.name || selected.title}`} download={file.name || true} href={file.url}>
+                    <a aria-label={`Descarregar ${file.name || selected.title}`} download={file.name || "ficheiro"} href={file.url}>
                       <Download size={15} aria-hidden="true" />
                       Descarregar {file.name || "ficheiro"}
                       {file.size ? ` (${formatBytes(file.size)})` : ""}

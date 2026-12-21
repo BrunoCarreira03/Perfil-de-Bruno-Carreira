@@ -5,6 +5,7 @@ import {
   formatBytes,
   normalizeText,
   projectMatchesSearch,
+  safeUrl,
   sortProjectsByTitle,
 } from "../src/lib/projectUtils.js"
 
@@ -36,6 +37,17 @@ test("filterProjects filtra por download, site e estado", () => {
   assert.deepEqual(filterProjects(projects, { filter: "website" }).map((p) => p.title), ["B"])
   assert.deepEqual(filterProjects(projects, { filter: "draft" }).map((p) => p.title), ["B"])
   assert.equal(filterProjects(projects).length, 3)
+})
+
+test("safeUrl só aceita http(s) e caminhos relativos", () => {
+  assert.equal(safeUrl("https://exemplo.pt/app"), "https://exemplo.pt/app")
+  assert.equal(safeUrl("http://192.168.1.88:8080/ficheiro.apk"), "http://192.168.1.88:8080/ficheiro.apk")
+  assert.equal(safeUrl("/downloads/app.apk"), "/downloads/app.apk")
+  assert.equal(safeUrl("javascript:alert(1)"), "")
+  assert.equal(safeUrl("data:text/html,<script>1</script>"), "")
+  assert.equal(safeUrl("//evil.example/app"), "")
+  assert.equal(safeUrl(""), "")
+  assert.equal(safeUrl(undefined), "")
 })
 
 test("sortProjectsByTitle ordena sem mutar o original", () => {

@@ -13,6 +13,21 @@ export function formatBytes(bytes) {
   return `${value >= 100 ? Math.round(value) : value.toFixed(1).replace(".", ",")} ${unit}`
 }
 
+// URLs vindos dos dados (Firestore/backoffice) só podem ser http(s) ou
+// caminhos relativos do próprio site. Qualquer outro esquema
+// (javascript:, data:, etc.) é descartado e devolve "".
+export function safeUrl(value) {
+  const url = typeof value === "string" ? value.trim() : ""
+  if (!url) return ""
+  if (url.startsWith("/") && !url.startsWith("//")) return url
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? url : ""
+  } catch {
+    return ""
+  }
+}
+
 export function normalizeText(text) {
   return String(text || "")
     .normalize("NFD")
