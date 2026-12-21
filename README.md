@@ -177,7 +177,7 @@ Para ativar o envio de emails:
 ## Contacto
 
 - **Email**: [brunocarreira2003@gmail.com](mailto:brunocarreira2003@gmail.com)
-- **GitHub**: [github.com/aluno24257](https://github.com/aluno24257)
+- **GitHub**: [github.com/BrunoCarreira03](https://github.com/BrunoCarreira03)
 
 ## Licença
 
