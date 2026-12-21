@@ -85,6 +85,41 @@ VITE_UPLOAD_API_URL=http://100.101.55.54:8080
 
 Sem esta variável, o backoffice continua a usar o Firebase Storage.
 
+## Backups dos uploads
+
+`server/backup-uploads.sh` cria um arquivo datado
+`~/dados/perfil/backups/uploads-AAAAMMDD-HHMMSS.tar.gz` (permissões 600,
+escrito via ficheiro temporário e renomeado no fim) com um checksum
+`.sha256` ao lado, e apaga os mais antigos mantendo os `BACKUP_KEEP` mais
+recentes (omissão: 7). Caminhos configuráveis com `UPLOADS_DIR`/`BACKUP_DIR`.
+
+Instalado no Pi a 21/12/2026 como timer systemd de utilizador (diário às
+03:30, com atraso aleatório até 15 min, mantém 14 backups — duas semanas):
+
+```bash
+cp server/systemd/perfil-backup.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now perfil-backup.timer
+systemctl --user list-timers perfil-backup.timer
+
+# Backup manual imediato e verificação:
+systemctl --user start perfil-backup.service
+ls -lh ~/dados/perfil/backups/
+cd ~/dados/perfil/backups && sha256sum -c uploads-*.tar.gz.sha256
+```
+
+Restaurar (repõe a pasta `uploads/` dentro de `~/dados/perfil/`):
+
+```bash
+tar -xzf ~/dados/perfil/backups/uploads-AAAAMMDD-HHMMSS.tar.gz -C ~/dados/perfil/
+```
+
+> ⚠️ Estes backups vivem no mesmo cartão SD que os uploads: protegem de
+> eliminação acidental e corrupção, **não** de falha do cartão. Para isso é
+> preciso copiar os arquivos para fora do Pi (PC/disco externo/nuvem) — passo
+> seguinte recomendado. O `upload-api.env` (token) não vai nos backups e
+> deve estar guardado no cofre de passwords.
+
 ## Limites importantes
 
 - O Pi só é alcançável na rede local e por Tailscale. Se o site for servido
@@ -93,8 +128,9 @@ Sem esta variável, o backoffice continua a usar o Firebase Storage.
   Tunnel) — não ativar sem decisão do Bruno, porque expõe o Pi.
 - `PUBLIC_BASE_URL` deve ser o endereço que os visitantes conseguem abrir;
   é esse URL que fica guardado no Firestore.
-- Backups: a pasta `~/dados/perfil/uploads` é a única cópia dos ficheiros.
-  Fazer cópia periódica (ex.: `rsync` para o PC ou disco externo) e incluir
-  o `upload-api.env` no cofre de passwords.
+- Backups: há backup diário automático para `~/dados/perfil/backups`
+  (ver secção acima), mas continua a ser o mesmo cartão SD — copiar
+  periodicamente para fora do Pi e incluir o `upload-api.env` no cofre de
+  passwords.
 - Rodar o token: gerar novo, atualizar o `.env` do serviço, reiniciar e
   introduzir o novo token no backoffice.

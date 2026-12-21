@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
+    "backup:uploads": "sh server/backup-uploads.sh",
     "create:lib": "node -e \"require('fs').mkdirSync('src/lib', {recursive: true}); console.log('Created src/lib')\""
   },
   "repository": {
