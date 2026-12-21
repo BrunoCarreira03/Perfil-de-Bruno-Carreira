@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Button } from './shadcn/button'
 
-const Header = () => {
+const Header = ({ profile }) => {
+  const name = profile?.name || 'Bruno Sebastião Carreira'
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'BC'
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -22,8 +24,8 @@ const Header = () => {
     <header className="site-header">
       <div className="site-container header-container">
         <a className="site-brand" href="#about" onClick={closeMenu}>
-          <span className="site-brand-mark" aria-hidden="true">BC</span>
-          <span className="site-brand-name">Bruno Sebastião Carreira</span>
+          <span className="site-brand-mark" aria-hidden="true">{initials}</span>
+          <span className="site-brand-name">{name}</span>
         </a>
         <Button
           className="mobile-menu-toggle"

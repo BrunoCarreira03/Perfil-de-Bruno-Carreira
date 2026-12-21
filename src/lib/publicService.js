@@ -1,5 +1,6 @@
 import { collection, doc, getDoc, getFirestore, onSnapshot } from "firebase/firestore"
 import { defaultContact, defaultProjects } from "../data/defaultProjects"
+import { mergeProfile } from "./profile"
 import { firebaseApp } from "./firebase"
 
 const db = firebaseApp ? getFirestore(firebaseApp) : null
@@ -18,6 +19,22 @@ export function watchProjects(onChange, onError) {
         .catch(onError)
     },
     onError,
+  )
+}
+
+export function watchProfile(onChange, onError) {
+  if (!db) {
+    onChange(mergeProfile(null))
+    return () => {}
+  }
+  return onSnapshot(
+    doc(db, "settings", "profile"),
+    (snapshot) => onChange(mergeProfile(snapshot.exists() ? snapshot.data() : null)),
+    (error) => {
+      // Sem acesso ao Firestore a página mantém o perfil predefinido.
+      onChange(mergeProfile(null))
+      onError?.(error)
+    },
   )
 }
 

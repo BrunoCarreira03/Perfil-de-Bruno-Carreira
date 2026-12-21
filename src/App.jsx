@@ -6,6 +6,8 @@ import Contact from './components/Contact'
 import Notes from './components/Notes.jsx'
 import Footer from './components/Footer.jsx'
 import { useScrollAnimations } from './hooks/useScrollAnimations'
+import { firebaseConfigured } from './lib/firebase'
+import { defaultProfile } from './lib/profile'
 import { useSmoothScrolling } from './hooks/useSmoothScrolling'
 const AdminPage = lazy(() => import('./AdminPage.jsx'))
 
@@ -45,18 +47,38 @@ function PortfolioPage() {
   // Inicializar hooks para funcionalidades
   useScrollAnimations()
   useSmoothScrolling()
+  const [profile, setProfile] = useState(defaultProfile)
+
+  useEffect(() => {
+    if (!firebaseConfigured) return undefined
+    let active = true
+    let unsubscribe
+    import('./lib/publicService.js')
+      .then(({ watchProfile }) => {
+        if (!active) return
+        unsubscribe = watchProfile(
+          (nextProfile) => setProfile(nextProfile),
+          () => setProfile(defaultProfile),
+        )
+      })
+      .catch(() => setProfile(defaultProfile))
+    return () => {
+      active = false
+      unsubscribe?.()
+    }
+  }, [])
 
   return (
     <>
       <a className="skip-link" href="#portfolio">Saltar para os projetos</a>
-      <Header />
+      <Header profile={profile} />
       <main role="main">
-        <About />
+        <About profile={profile} />
         <Portfolio />
         <Contact />
         <Notes />
       </main>
-      <Footer />
+      <Footer profile={profile} />
     </>
   )
 }

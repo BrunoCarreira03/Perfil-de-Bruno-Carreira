@@ -1,10 +1,11 @@
 import React from 'react'
-import { ArrowDown, Mail } from 'lucide-react'
+import { ArrowDown, BriefcaseBusiness, CodeXml, Mail } from 'lucide-react'
+import { defaultProfile } from '../lib/profile'
 import { Badge } from './shadcn/badge'
 import { Button } from './shadcn/button'
 import { Card, CardContent } from './shadcn/card'
 
-const About = () => {
+const About = ({ profile = defaultProfile }) => {
   return (
     <section className="site-section about-section" id="about" aria-labelledby="about-heading">
       <div className="site-container">
@@ -12,21 +13,14 @@ const About = () => {
           <CardContent className="hero-content">
             <div className="hero-copy">
               <Badge className="hero-badge" variant="outline">Portfólio profissional</Badge>
-              <p className="hero-eyebrow">Tecnologia, eletrónica e desenvolvimento</p>
-              <h1 id="about-heading">Bruno Sebastião Carreira</h1>
-              <p className="hero-role">
-                Técnico de Eletrónica, Automação e Computadores
-              </p>
-              <p className="hero-description">
-                Atualmente, estou a prosseguir os estudos em Tecnologias e Programação em Sistemas de Informação.
-                Tenho experiência na criação e manutenção de websites, além de conhecimentos em eletrónica e
-                automação. Procuro novos desafios e oportunidades de aprendizagem para continuar a crescer
-                profissionalmente.
-              </p>
+              <p className="hero-eyebrow">{profile.eyebrow}</p>
+              <h1 id="about-heading">{profile.name}</h1>
+              <p className="hero-role">{profile.role}</p>
+              <p className="hero-description">{profile.bio}</p>
               <ul className="hero-highlights" aria-label="Áreas de trabalho">
-                <li>Desenvolvimento web</li>
-                <li>Eletrónica e automação</li>
-                <li>Aplicações com download</li>
+                {profile.highlights.map((highlight) => (
+                  <li key={highlight}>{highlight}</li>
+                ))}
               </ul>
               <div className="hero-actions">
                 <Button asChild>
@@ -39,13 +33,32 @@ const About = () => {
                     <Mail size={16} aria-hidden="true" /> Contactar
                   </a>
                 </Button>
+                {profile.githubUrl && (
+                  <Button asChild variant="ghost">
+                    <a href={profile.githubUrl} rel="noreferrer" target="_blank">
+                      <CodeXml size={16} aria-hidden="true" /> GitHub
+                    </a>
+                  </Button>
+                )}
+                {profile.linkedinUrl && (
+                  <Button asChild variant="ghost">
+                    <a href={profile.linkedinUrl} rel="noreferrer" target="_blank">
+                      <BriefcaseBusiness size={16} aria-hidden="true" /> LinkedIn
+                    </a>
+                  </Button>
+                )}
               </div>
             </div>
             <div className="hero-image-shell">
               <img
-                src="/img/img.jpg"
-                alt="Retrato de Bruno Sebastião Carreira"
+                src={profile.avatarUrl}
+                alt={`Retrato de ${profile.name}`}
                 loading="eager"
+                onError={(event) => {
+                  if (!event.currentTarget.src.endsWith('/img/img.jpg')) {
+                    event.currentTarget.src = '/img/img.jpg'
+                  }
+                }}
               />
             </div>
           </CardContent>
