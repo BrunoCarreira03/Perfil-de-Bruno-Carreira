@@ -24,25 +24,25 @@ const About = ({ profile = defaultProfile }) => {
               </ul>
               <div className="hero-actions">
                 <Button asChild>
-                  <a href="#portfolio">
+                  <a className="hero-btn-primary" href="#portfolio">
                     Explorar projetos <ArrowDown size={16} aria-hidden="true" />
                   </a>
                 </Button>
                 <Button asChild variant="outline">
-                  <a href="#contact">
+                  <a className="hero-btn-secondary" href="#contact">
                     <Mail size={16} aria-hidden="true" /> Contactar
                   </a>
                 </Button>
                 {profile.githubUrl && (
                   <Button asChild variant="ghost">
-                    <a href={profile.githubUrl} rel="noreferrer" target="_blank">
+                    <a className="hero-btn-secondary" href={profile.githubUrl} rel="noreferrer" target="_blank">
                       <CodeXml size={16} aria-hidden="true" /> GitHub
                     </a>
                   </Button>
                 )}
                 {profile.linkedinUrl && (
                   <Button asChild variant="ghost">
-                    <a href={profile.linkedinUrl} rel="noreferrer" target="_blank">
+                    <a className="hero-btn-secondary" href={profile.linkedinUrl} rel="noreferrer" target="_blank">
                       <BriefcaseBusiness size={16} aria-hidden="true" /> LinkedIn
                     </a>
                   </Button>

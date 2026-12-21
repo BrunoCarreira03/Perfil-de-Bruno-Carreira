@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Download, ExternalLink, Search, X } from "lucide-react"
+import { Download, ExternalLink, Eye, Search, X } from "lucide-react"
 import { defaultProjects } from "../data/defaultProjects"
 import { firebaseConfigured } from "../lib/firebase"
 import { filterProjects, formatBytes } from "../lib/projectUtils"
@@ -21,6 +21,16 @@ const Portfolio = () => {
   const [isUpdating, setIsUpdating] = useState(firebaseConfigured)
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState("all")
+  const [selected, setSelected] = useState(null)
+  const [selectedImage, setSelectedImage] = useState(0)
+
+  useEffect(() => {
+    if (!selected) return undefined
+    const onKey = (event) => { if (event.key === "Escape") setSelected(null) }
+    document.addEventListener("keydown", onKey)
+    document.body.style.overflow = "hidden"
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = "" }
+  }, [selected])
 
   useEffect(() => {
     if (!firebaseConfigured) return undefined
@@ -121,7 +131,7 @@ const Portfolio = () => {
           )}
         </div>
 
-        {loadError && (
+        {loadError && publishedProjects.length === 0 && (
           <Alert className="portfolio-feedback" variant="destructive">
             <AlertDescription>{loadError}</AlertDescription>
           </Alert>
@@ -140,61 +150,148 @@ const Portfolio = () => {
 
               return (
                 <Card key={project.id || project.title} className="project-card">
+                  {images.length > 0 ? (
+                    <button
+                      type="button"
+                      className="project-card-media"
+                      onClick={() => { setSelected(project); setSelectedImage(0) }}
+                      aria-label={`Ver detalhes de ${project.title}`}
+                    >
+                      <img
+                        src={images[0].url}
+                        alt={images[0].alt || `${project.title} — imagem principal`}
+                        className="project-image-main"
+                        decoding="async"
+                        loading="lazy"
+                      />
+                      {images.length > 1 && (
+                        <span className="project-image-count">{images.length} imagens</span>
+                      )}
+                    </button>
+                  ) : (
+                    <div className="project-card-placeholder" aria-hidden="true">
+                      <span>{(project.title || "P").trim().charAt(0).toUpperCase()}</span>
+                    </div>
+                  )}
                   <CardHeader className="project-card-header">
                     <Badge className="project-type-badge" variant="secondary">Projeto</Badge>
                     <CardTitle>{project.title}</CardTitle>
                   </CardHeader>
                   <CardContent className="project-card-content">
                     <p className="project-card-description">{project.description}</p>
-                    {images.length > 0 && (
-                      <div className="project-image-gallery">
-                        {images.map((image, index) => (
-                          <img
-                            key={image.path || image.url || `${project.id}-image-${index}`}
-                            src={image.url}
-                            alt={image.alt || `${project.title} — imagem ${index + 1}`}
-                            className="project-image"
-                            decoding="async"
-                            loading="lazy"
-                          />
-                        ))}
-                      </div>
-                    )}
                   </CardContent>
-                  {(project.websiteUrl || installFiles.length > 0) && (
-                    <CardFooter className="project-card-footer">
-                      {project.websiteUrl && (
-                        <Button asChild size="sm" variant="outline">
-                          <a href={project.websiteUrl} rel="noreferrer" target="_blank">
-                            Visitar projeto <ExternalLink size={15} aria-hidden="true" />
-                          </a>
-                        </Button>
-                      )}
-                      {installFiles.map((file, index) => (
-                        <Button
-                          asChild
-                          key={file.path || file.url || `${project.id}-file-${index}`}
-                          size="sm"
+                  <CardFooter className="project-card-footer">
+                    <Button
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                      onClick={() => { setSelected(project); setSelectedImage(0) }}
+                    >
+                      <Eye size={15} aria-hidden="true" /> Ver detalhes
+                    </Button>
+                    {project.websiteUrl && (
+                      <Button asChild size="sm" variant="outline">
+                        <a href={project.websiteUrl} rel="noreferrer" target="_blank">
+                          Visitar projeto <ExternalLink size={15} aria-hidden="true" />
+                        </a>
+                      </Button>
+                    )}
+                    {installFiles.map((file, index) => (
+                      <Button
+                        asChild
+                        key={file.path || file.url || `${project.id}-file-${index}`}
+                        size="sm"
+                      >
+                        <a
+                          aria-label={`Descarregar ${file.name || project.title}`}
+                          download={file.name || true}
+                          href={file.url}
                         >
-                          <a
-                            aria-label={`Descarregar ${file.name || project.title}`}
-                            download={file.name || true}
-                            href={file.url}
-                          >
-                            <Download size={15} aria-hidden="true" />
-                            Descarregar {file.name || "ficheiro"}
-                            {file.size ? ` (${formatBytes(file.size)})` : ""}
-                          </a>
-                        </Button>
-                      ))}
-                    </CardFooter>
-                  )}
+                          <Download size={15} aria-hidden="true" />
+                          Descarregar {file.name || "ficheiro"}
+                          {file.size ? ` (${formatBytes(file.size)})` : ""}
+                        </a>
+                      </Button>
+                    ))}
+                  </CardFooter>
                 </Card>
               )
             })}
           </div>
         )}
       </div>
+      {selected && (
+        <div
+          className="project-modal-backdrop"
+          role="presentation"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="project-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detalhes de ${selected.title}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="project-modal-close"
+              aria-label="Fechar detalhes"
+              onClick={() => setSelected(null)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            {Array.isArray(selected.images) && selected.images.length > 0 && (
+              <div className="project-modal-gallery">
+                <img
+                  src={selected.images[Math.min(selectedImage, selected.images.length - 1)].url}
+                  alt={selected.images[Math.min(selectedImage, selected.images.length - 1)].alt || `${selected.title} — imagem ${selectedImage + 1}`}
+                  className="project-modal-image"
+                />
+                {selected.images.length > 1 && (
+                  <div className="project-modal-thumbs">
+                    {selected.images.map((image, index) => (
+                      <button
+                        key={image.path || image.url || index}
+                        type="button"
+                        className={index === selectedImage ? "is-active" : ""}
+                        aria-label={`Ver imagem ${index + 1} de ${selected.title}`}
+                        aria-pressed={index === selectedImage}
+                        onClick={() => setSelectedImage(index)}
+                      >
+                        <img src={image.url} alt="" loading="lazy" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="project-modal-body">
+              <Badge className="project-type-badge" variant="secondary">Projeto</Badge>
+              <h3>{selected.title}</h3>
+              <p>{selected.description}</p>
+              <div className="project-modal-actions">
+                {selected.websiteUrl && (
+                  <Button asChild size="sm" variant="outline">
+                    <a href={selected.websiteUrl} rel="noreferrer" target="_blank">
+                      Visitar projeto <ExternalLink size={15} aria-hidden="true" />
+                    </a>
+                  </Button>
+                )}
+                {(Array.isArray(selected.installFiles) ? selected.installFiles : []).map((file, index) => (
+                  <Button asChild key={file.path || file.url || index} size="sm">
+                    <a aria-label={`Descarregar ${file.name || selected.title}`} download={file.name || true} href={file.url}>
+                      <Download size={15} aria-hidden="true" />
+                      Descarregar {file.name || "ficheiro"}
+                      {file.size ? ` (${formatBytes(file.size)})` : ""}
+                    </a>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

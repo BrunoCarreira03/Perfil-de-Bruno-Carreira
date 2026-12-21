@@ -966,23 +966,23 @@ body {
   font-weight: 640;
 }
 
-.hero-actions a:first-child {
+.hero-actions a.hero-btn-primary {
   background: linear-gradient(135deg, #14b8a6, #0d9488);
   color: #fff;
   box-shadow: 0 10px 22px rgb(13 148 136 / 38%);
 }
 
-.hero-actions a:first-child:hover {
+.hero-actions a.hero-btn-primary:hover {
   background: linear-gradient(135deg, #2dd4bf, #14b8a6);
 }
 
-.hero-actions a:last-child {
+.hero-actions a.hero-btn-secondary {
   border-color: rgb(255 255 255 / 34%);
   background: rgb(255 255 255 / 6%);
   color: #fff;
 }
 
-.hero-actions a:last-child:hover {
+.hero-actions a.hero-btn-secondary:hover {
   background: rgb(255 255 255 / 14%);
   color: #fff;
 }
@@ -1062,7 +1062,7 @@ body {
 }
 
 .project-card-content {
-  order: -1;
+  flex: 1;
 }
 
 .project-image-gallery {
@@ -1225,5 +1225,146 @@ body {
   .site-brand-name {
     max-width: 205px;
     font-size: 12.5px;
+  }
+}
+
+/* --- Cartões de projeto: imagem no topo e detalhe --- */
+.project-card-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: #0b2239;
+  cursor: pointer;
+}
+.project-image-main {
+  display: block;
+  width: 100%;
+  height: 205px;
+  object-fit: cover;
+}
+.project-image-count {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(8 25 43 / 72%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.project-card-placeholder {
+  display: grid;
+  place-items: center;
+  height: 205px;
+  background: linear-gradient(140deg, #0b2239, #0f766e 130%);
+  color: rgb(255 255 255 / 88%);
+}
+.project-card-placeholder span {
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.project-card-footer {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.project-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(6 18 32 / 66%);
+  backdrop-filter: blur(3px);
+}
+.project-modal {
+  position: relative;
+  width: min(880px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 30px 70px rgb(0 0 0 / 40%);
+}
+.project-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(8 25 43 / 72%);
+  color: #fff;
+  cursor: pointer;
+}
+.project-modal-image {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  background: #0b2239;
+}
+.project-modal-thumbs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 22px 0;
+  overflow-x: auto;
+}
+.project-modal-thumbs button {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.project-modal-thumbs button.is-active {
+  border-color: #0d9488;
+}
+.project-modal-thumbs img {
+  display: block;
+  width: 76px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.project-modal-body {
+  padding: 20px 26px 28px;
+}
+.project-modal-body h3 {
+  margin: 4px 0 10px;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.project-modal-body p {
+  color: #44546c;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.project-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+@media (max-width: 680px) {
+  .project-image-main,
+  .project-card-placeholder {
+    height: 185px;
+  }
+  .project-modal-backdrop {
+    padding: 10px;
+  }
+  .project-modal-body {
+    padding: 16px 18px 22px;
   }
 }
