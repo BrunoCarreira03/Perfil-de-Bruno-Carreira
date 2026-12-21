@@ -13,6 +13,11 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    match /settings/profile {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /settings/contact {
       allow read: if true;
       allow write: if isAdmin();

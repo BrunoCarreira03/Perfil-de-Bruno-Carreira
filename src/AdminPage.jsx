@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import { onAuthStateChanged, reload, sendEmailVerification, signOut } from "firebase/auth"
-import { AlertCircle, ArrowLeft, BriefcaseBusiness, ContactRound, FileText, LayoutDashboard, LogOut, ShieldCheck } from "lucide-react"
+import { AlertCircle, ArrowLeft, BriefcaseBusiness, ContactRound, FileText, LayoutDashboard, LogOut, ShieldCheck, UserRound } from "lucide-react"
 import AdminLogin from "./components/admin/AdminLogin"
 import ContactsManager from "./components/admin/ContactsManager"
 import NotesManager from "./components/admin/NotesManager"
+import ProfileManager from "./components/admin/ProfileManager"
 import ProjectsManager from "./components/admin/ProjectsManager"
 import { Button } from "./components/shadcn/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/shadcn/card"
@@ -14,6 +15,7 @@ import "./styles/admin.css"
 const sections = [
   { id: "overview", label: "Visão geral", icon: LayoutDashboard },
   { id: "projects", label: "Projetos", icon: BriefcaseBusiness },
+  { id: "profile", label: "Perfil", icon: UserRound },
   { id: "contacts", label: "Contactos", icon: ContactRound },
   { id: "notes", label: "Notas", icon: FileText },
 ]
@@ -191,6 +193,7 @@ export default function AdminPage() {
         <div className="admin-content">
           {activeSection === "overview" && <Overview onNavigate={setActiveSection} />}
           {activeSection === "projects" && <ProjectsManager />}
+          {activeSection === "profile" && <ProfileManager />}
           {activeSection === "contacts" && <ContactsManager />}
           {activeSection === "notes" && <NotesManager />}
         </div>
@@ -238,7 +241,8 @@ function Overview({ onNavigate }) {
               <span className="admin-overview-icon"><Icon size={20} aria-hidden="true" /></span>
               <CardTitle>{label}</CardTitle>
               <CardDescription>
-                {id === "projects" && "Edite descrições, imagens e ficheiros de instalação."}
+                {id === "projects" && "Publique projetos com descrições, imagens e ficheiros de instalação."}
+                {id === "profile" && "Altere o nome, a função, a descrição e a foto do perfil."}
                 {id === "contacts" && "Atualize os dados apresentados na página pública."}
                 {id === "notes" && "Crie, edite e elimine notas privadas."}
               </CardDescription>

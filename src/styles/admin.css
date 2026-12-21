@@ -873,3 +873,47 @@
   border-radius: 6px;
   object-fit: cover;
 }
+
+
+/* Identidade azul-marinho + turquesa (alinhada com o site) */
+.admin-root { background: #eef3f7; }
+.admin-root .admin-sidebar {
+  border-right: 0;
+  background: linear-gradient(180deg, #0b2239 0%, #0d2f4d 58%, #0a3a4a 100%);
+  color: #e6f2f5;
+}
+.admin-brand { color: #fff; }
+.admin-brand small { color: #9fc3cf; }
+.admin-brand-mark, .admin-mobile-brand {
+  background: linear-gradient(135deg, #14b8a6, #22d3ee);
+  color: #06283d;
+}
+.admin-nav-label { color: #7fb0bf; }
+.admin-root .admin-nav-item { color: #c7dde6; border-radius: 10px; }
+.admin-root .admin-nav-item:hover { background: rgba(34, 211, 238, 0.12); color: #fff; }
+.admin-root .admin-nav-item.is-active {
+  background: linear-gradient(90deg, rgba(20, 184, 166, 0.32), rgba(34, 211, 238, 0.18));
+  color: #fff;
+  box-shadow: inset 3px 0 0 #2dd4bf;
+}
+.admin-back-link { color: #9fc3cf; }
+.admin-back-link:hover { color: #fff; }
+.admin-eyebrow { color: #0f766e; }
+.admin-root { --primary: 190 85% 32%; --ring: 174 72% 40%; }
+.admin-profile-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.admin-profile-avatar {
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(135deg, #14b8a6, #22d3ee) border-box;
+}
+.admin-profile-avatar-row .admin-field { flex: 1 1 240px; }
