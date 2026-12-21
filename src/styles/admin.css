@@ -917,3 +917,8 @@
     linear-gradient(135deg, #14b8a6, #22d3ee) border-box;
 }
 .admin-profile-avatar-row .admin-field { flex: 1 1 240px; }
+
+.admin-login-page form {
+  display: grid;
+  gap: 16px;
+}
