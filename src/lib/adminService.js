@@ -15,6 +15,7 @@ import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from "firebas
 import { defaultContact, defaultProjects } from "../data/defaultProjects"
 import { db, storage } from "./adminFirebase"
 import { getUploadToken, uploadApiUrl, usePiUploads } from "./uploadConfig"
+import { mergeProfile, profileToSave } from "./profile"
 
 export async function seedLegacyProjectsIfNeeded() {
   const markerRef = doc(db, "settings", "legacy-projects-imported")
@@ -234,6 +235,41 @@ export async function deleteProject(project) {
   await deleteDoc(doc(db, "projects", project.id))
   const failures = await deleteAssets([...(project.images || []), ...(project.installFiles || [])])
   return failures
+}
+
+export function watchProfile(onChange, onError) {
+  return onSnapshot(
+    doc(db, "settings", "profile"),
+    (snapshot) => onChange(mergeProfile(snapshot.exists() ? snapshot.data() : null)),
+    onError,
+  )
+}
+
+export async function saveProfile(values, avatarFile) {
+  let avatar = values.avatar || null
+  let uploadedAvatar = null
+  try {
+    if (avatarFile) {
+      uploadedAvatar = usePiUploads
+        ? await uploadToPi("perfil", "images", avatarFile, null)
+        : await uploadToFirebase("perfil", "images", avatarFile, null)
+      avatar = uploadedAvatar
+    }
+    const profile = profileToSave(values, avatar)
+    await setDoc(
+      doc(db, "settings", "profile"),
+      { ...profile, updatedAt: serverTimestamp() },
+      { merge: true },
+    )
+    // Foto antiga removida só depois de a nova estar guardada.
+    if (uploadedAvatar && values.avatar?.path && values.avatar.path !== uploadedAvatar.path) {
+      await deleteAssets([values.avatar]).catch(() => {})
+    }
+    return mergeProfile(profile)
+  } catch (error) {
+    if (uploadedAvatar) await deleteAssets([uploadedAvatar]).catch(() => {})
+    throw error
+  }
 }
 
 export async function saveContact(contact) {
