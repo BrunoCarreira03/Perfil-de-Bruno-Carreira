@@ -1368,3 +1368,265 @@ body {
     padding: 16px 18px 22px;
   }
 }
+
+/* ============================================================
+   Tema escuro — 21/12/2026
+   Botão no cabeçalho; por omissão segue o sistema operativo
+   e a escolha fica guardada (localStorage «perfil-tema»).
+   O hero e o rodapé já eram azul-marinho e mantêm-se.
+   ============================================================ */
+
+.theme-toggle {
+  margin-left: auto;
+  border-radius: 999px;
+  color: #43536d;
+}
+
+.theme-toggle:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+@media (max-width: 680px) {
+  .theme-toggle {
+    width: 38px;
+    height: 38px;
+  }
+
+  .site-brand-name {
+    max-width: 195px;
+  }
+}
+
+html.dark {
+  --background: 222 44% 10%;
+  --foreground: 210 40% 96%;
+  --card: 222 40% 13%;
+  --card-foreground: 210 40% 96%;
+  --primary: 174 72% 30%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 222 32% 20%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 222 32% 18%;
+  --muted-foreground: 215 22% 72%;
+  --accent-foreground: 210 40% 96%;
+  --destructive: 0 63% 42%;
+  --border: 222 28% 24%;
+  --input: 222 24% 32%;
+  --ring: 174 72% 45%;
+  --ink: #e8eef7;
+  --ink-soft: #b7c4d8;
+  --accent-soft: rgb(45 212 191 / 14%);
+}
+
+html.dark body {
+  background: linear-gradient(180deg, #0a1424 0, #0d1830 420px);
+  color: var(--ink);
+}
+
+html.dark :focus-visible {
+  outline-color: rgb(45 212 191 / 45%);
+}
+
+/* Cabeçalho */
+html.dark .site-header {
+  border-bottom-color: rgb(255 255 255 / 8%);
+  background: rgb(10 20 36 / 88%);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 28%);
+}
+
+html.dark .site-brand {
+  color: var(--ink);
+}
+
+html.dark .site-nav-link {
+  color: #b7c4d8;
+}
+
+html.dark .site-nav-link:hover {
+  background: var(--accent-soft);
+  color: #5eead4;
+}
+
+html.dark .theme-toggle,
+html.dark .mobile-menu-toggle {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 5%);
+  color: #e8eef7;
+}
+
+html.dark .theme-toggle:hover,
+html.dark .mobile-menu-toggle:hover {
+  background: var(--accent-soft);
+  color: #5eead4;
+}
+
+/* Secções e títulos */
+html.dark .portfolio-section {
+  border-top-color: rgb(255 255 255 / 7%);
+  border-bottom-color: rgb(255 255 255 / 7%);
+  background: linear-gradient(180deg, #0d1830, #0a1424);
+}
+
+html.dark .contact-section {
+  background: transparent;
+}
+
+html.dark .notes-section {
+  border-top-color: rgb(255 255 255 / 7%);
+  background: #0d1830;
+}
+
+html.dark .section-kicker {
+  color: #5eead4;
+}
+
+html.dark .section-heading h2 {
+  color: #f2f6fc;
+}
+
+html.dark .section-heading p:last-child,
+html.dark .portfolio-updating,
+html.dark .portfolio-empty,
+html.dark .portfolio-feedback {
+  color: #9fb0c7;
+}
+
+/* Projetos */
+html.dark .portfolio-tools {
+  border-color: rgb(255 255 255 / 9%);
+  background: #101e36;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+}
+
+html.dark .portfolio-search {
+  color: #9fb0c7;
+}
+
+html.dark .project-card {
+  border-color: rgb(255 255 255 / 9%);
+  background: #101e36;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+}
+
+html.dark .project-card:hover {
+  border-color: rgb(45 212 191 / 45%);
+  box-shadow: 0 18px 36px rgb(0 0 0 / 42%);
+}
+
+html.dark .project-card-header h3 {
+  color: #f2f6fc;
+}
+
+html.dark .project-card-description {
+  color: #a9bcd4;
+}
+
+html.dark .project-type-badge {
+  background: var(--accent-soft);
+  color: #5eead4;
+}
+
+html.dark .portfolio-filters button,
+html.dark .project-card-footer a:not(.bg-primary),
+html.dark .project-card-footer button,
+html.dark .add-note-content button {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 4%);
+  color: #e8eef7;
+}
+
+html.dark .portfolio-filters button:hover,
+html.dark .project-card-footer a:not(.bg-primary):hover,
+html.dark .project-card-footer button:hover,
+html.dark .add-note-content button:hover {
+  background: var(--accent-soft);
+  color: #5eead4;
+}
+
+/* O filtro ativo e os downloads são botões primários (turquesa). */
+html.dark .portfolio-filters button[aria-pressed="true"] {
+  border-color: transparent;
+  background: hsl(var(--primary));
+  color: #fff;
+}
+
+/* Contacto e notas */
+html.dark .contact-card,
+html.dark .note-card {
+  border-color: rgb(255 255 255 / 9%);
+  background: #101e36;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
+}
+
+html.dark .add-note-card {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(255 255 255 / 3%);
+}
+
+html.dark .contact-card-header h3 {
+  color: #f2f6fc;
+}
+
+html.dark .contact-card-header p,
+html.dark .add-note-content {
+  color: #9fb0c7;
+}
+
+html.dark .form-label {
+  color: #c9d6e8;
+}
+
+html.dark .required,
+html.dark .field-error {
+  color: #fda4af;
+}
+
+html.dark .form-group input,
+html.dark .form-group textarea {
+  border-color: rgb(255 255 255 / 16%);
+  background: #0b1729;
+  color: #eef4fb;
+}
+
+html.dark .form-group input::placeholder,
+html.dark .form-group textarea::placeholder {
+  color: #7286a0;
+}
+
+html.dark .contact-link {
+  border-bottom-color: rgb(255 255 255 / 8%);
+  color: #c9d6e8;
+}
+
+html.dark .contact-link:hover {
+  color: #5eead4;
+}
+
+html.dark .note-textarea {
+  background: #0b1729 !important;
+  color: #dbe6f4 !important;
+}
+
+/* Detalhe de projeto */
+html.dark .project-modal {
+  background: #101e36;
+  color: var(--ink);
+}
+
+html.dark .project-modal-body p {
+  color: #b7c4d8;
+}
+
+html.dark .project-modal-actions a:not(.bg-primary),
+html.dark .project-modal-actions button {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 4%);
+  color: #e8eef7;
+}
+
+/* Rodapé */
+html.dark .site-footer {
+  background: #070f1d;
+}

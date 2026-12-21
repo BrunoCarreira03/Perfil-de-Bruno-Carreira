@@ -25,6 +25,19 @@
       content="Desenvolvimento de software e websites, eletrónica e automação."
     />
     <link rel="icon" type="image/x-icon" href="/img/global.ico" />
+    <script>
+      // Tema inicial sem flash: escolha guardada ou preferência do sistema.
+      try {
+        var temaGuardado = localStorage.getItem("perfil-tema")
+        if (
+          temaGuardado === "escuro" ||
+          (temaGuardado !== "claro" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.classList.add("dark")
+        }
+      } catch (e) {}
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

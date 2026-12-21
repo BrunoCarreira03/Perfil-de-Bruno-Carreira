@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { Button } from './shadcn/button'
 
 const Header = ({ profile }) => {
   const name = profile?.name || 'Bruno Sebastião Carreira'
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'BC'
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  // A classe inicial vem do script em index.html (sem flash de tema errado).
+  const [isDark, setIsDark] = useState(
+    () => document.documentElement.classList.contains('dark'),
+  )
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -18,6 +22,23 @@ const Header = ({ profile }) => {
     }
   }, [])
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark)
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light'
+  }, [isDark])
+
+  const toggleTheme = () => {
+    setIsDark((dark) => {
+      const next = !dark
+      try {
+        localStorage.setItem('perfil-tema', next ? 'escuro' : 'claro')
+      } catch {
+        // Sem armazenamento disponível, o tema vale só para esta visita.
+      }
+      return next
+    })
+  }
+
   const closeMenu = () => setIsMenuOpen(false)
 
   return (
@@ -27,6 +48,17 @@ const Header = ({ profile }) => {
           <span className="site-brand-mark" aria-hidden="true">{initials}</span>
           <span className="site-brand-name">{name}</span>
         </a>
+        <Button
+          className="theme-toggle"
+          aria-label={isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+          aria-pressed={isDark}
+          onClick={toggleTheme}
+          type="button"
+          size="icon"
+          variant="outline"
+        >
+          {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+        </Button>
         <Button
           className="mobile-menu-toggle"
           aria-label={isMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
