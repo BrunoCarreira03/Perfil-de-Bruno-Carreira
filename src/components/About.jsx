@@ -23,6 +23,11 @@ const About = () => {
                 automação. Procuro novos desafios e oportunidades de aprendizagem para continuar a crescer
                 profissionalmente.
               </p>
+              <ul className="hero-highlights" aria-label="Áreas de trabalho">
+                <li>Desenvolvimento web</li>
+                <li>Eletrónica e automação</li>
+                <li>Aplicações com download</li>
+              </ul>
               <div className="hero-actions">
                 <Button asChild>
                   <a href="#portfolio">
