@@ -921,7 +921,7 @@ body {
 
 .hero-copy h1 {
   color: #fff;
-  font-size: clamp(38px, 5vw, 56px);
+  font-size: clamp(38px, 4.6vw, 52px);
   line-height: 1.06;
 }
 
@@ -1219,4 +1219,11 @@ body {
 
 .project-type-badge {
   align-self: flex-start;
+}
+
+@media (max-width: 680px) {
+  .site-brand-name {
+    max-width: 205px;
+    font-size: 12.5px;
+  }
 }
